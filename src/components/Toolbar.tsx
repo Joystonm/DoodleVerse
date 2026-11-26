@@ -101,12 +101,16 @@ export function Toolbar({ variant = 'grid' }: { variant?: 'grid' | 'strip' }) {
       // `w-0 min-w-full` keeps the strip's intrinsic width out of the layout:
       // without it the row's min-content width would widen the whole studio
       // column on narrow screens instead of scrolling inside the card.
-      <div className="flex w-0 min-w-full items-center gap-1 overflow-x-auto pb-0.5 no-scrollbar">
-        {DRAW_TOOLS.map(toolButton)}
-        <span className="mx-1 h-6 w-px shrink-0 bg-canvas-200" />
-        {SHAPE_TOOLS.map(toolButton)}
-        <span className="mx-1 h-6 w-px shrink-0 bg-canvas-200" />
-        {history}
+      <div className="relative">
+        <div className="flex w-0 min-w-full items-center gap-1 overflow-x-auto pb-0.5 no-scrollbar">
+          {DRAW_TOOLS.map(toolButton)}
+          <span className="mx-1 h-6 w-px shrink-0 bg-canvas-200" />
+          {SHAPE_TOOLS.map(toolButton)}
+          <span className="mx-1 h-6 w-px shrink-0 bg-canvas-200" />
+          {history}
+        </div>
+        {/* Fade the right edge so it is obvious the row continues. */}
+        <div className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-white to-transparent" />
       </div>
     )
   }
