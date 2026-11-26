@@ -1,0 +1,239 @@
+# DoodleVerse
+
+A creative AI drawing game that runs **entirely in the browser**. Pick a canvas, draw something, choose an
+AI style, and MiniMax re-renders your actual sketch into a finished piece of artwork.
+
+There is **no backend**. No Express, no Node server, no Supabase, no Firebase, no external database, no
+server-side processing of any kind. Every drawing, texture, transformation and stored artwork lives in your
+browser.
+
+---
+
+## Quick start
+
+```bash
+npm install
+cp .env.example .env      # then paste your MiniMax API key into .env
+npm run dev
+```
+
+Open <http://localhost:5173>.
+
+Other scripts:
+
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Start the Vite dev server (port 5173) |
+| `npm run build` | Type-check (`tsc -b`) and build to `dist/` |
+| `npm run preview` | Serve the production build locally |
+| `npm run typecheck` | Type-check only |
+
+---
+
+## Configuration
+
+All configuration comes from Vite environment variables. Copy `.env.example` to `.env` and fill it in:
+
+```ini
+VITE_MINIMAX_API_KEY=your_minimax_api_key
+VITE_MINIMAX_BASE_URL=https://api.minimax.io
+VITE_MINIMAX_IMAGE_MODEL=MiniMax-H3-Image
+VITE_MINIMAX_AREA=2K
+VITE_MINIMAX_N=3
+```
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `VITE_MINIMAX_API_KEY` | — | Your MiniMax API key. Required for generation. |
+| `VITE_MINIMAX_BASE_URL` | `https://api.minimax.io` | API host. |
+| `VITE_MINIMAX_IMAGE_MODEL` | `MiniMax-H3-Image` | `MiniMax-H3-Image` (image edits) or `MiniMax-image-01` (subject reference). |
+| `VITE_MINIMAX_AREA` | `2K` | Output resolution for the H3 model: `1K`, `2K` or `4K`. |
+| `VITE_MINIMAX_N` | `3` | Default number of variations per request. |
+
+### You can also paste the key at runtime
+
+If you would rather not put the key in `.env`, open **Settings** in the header and enter it there. It is
+stored in `localStorage` under `doodlevelse.minimax.apiKey` and takes priority over the environment variable.
+
+### A note on the key
+
+Vite environment variables are compiled into the JavaScript bundle. **Anyone with the built site can read the
+key.** That is an unavoidable property of a browser-only app — it is why there is no backend here. Keep the
+key scoped to a MiniMax account with spending limits, and do not deploy a public build with a production key
+baked in unless you accept that.
+
+`.env` and `.env.*` are git-ignored; only `.env.example` is committed, and it contains no secret.
+
+---
+
+## How the AI transformation works
+
+MiniMax's image endpoints were verified to allow browser-origin requests directly
+(`Access-Control-Allow-Origin: *`, with `Authorization` in the allowed request headers), so **the browser
+calls MiniMax directly**. No proxy, no server.
+
+Two API paths are supported, chosen by `VITE_MINIMAX_IMAGE_MODEL`:
+
+- **`MiniMax-H3-Image` → `POST /v1/images/edits`**
+  The drawing is uploaded as a base64 image reference (`images[].image_url`), with the style prompt in
+  `prompt`. Responses use `response_format: "b64_json"`, so the image arrives inline — no expiring CDN URL,
+  no extra cross-origin fetch.
+
+- **`MiniMax-image-01` → `POST /v1/image_generation`**
+  The drawing is uploaded as a `subject_reference` with `type: "character"`, and the response uses
+  `response_format: "base64"`.
+
+Your **actual drawing** is sent as the image reference — not a text description of it. Two reference modes
+are available in the studio:
+
+- **Subject only** — the ink is cropped to its bounds, padded, and laid on a clean white ground. This is
+  what image-reference conditioning expects, and it keeps the canvas texture from confusing the model.
+- **Full canvas** — exactly what you see, texture included, for when the surface is part of the idea.
+
+Each style has its own detailed art-direction prompt, and the prompt explicitly instructs the model to
+preserve the subject's composition and features.
+
+### Avoiding duplicate requests
+
+- One style → **one** request with `n: 3`, giving three variations from a single call.
+- Style Roulette → three requests with `n: 1`, because each style needs its own prompt.
+- The reference image is rendered **once** and reused across every request in a batch.
+
+---
+
+## Features
+
+### Ten canvas environments
+
+Each one is a real drawing surface with procedurally generated texture — not a flat background colour. The
+texture is rendered on its own canvas layer, so it survives drawing, theme switching and export.
+
+| | | |
+| --- | --- | --- |
+| Vintage Parchment | Cartoon | Watercolour |
+| Newsprint | Pixel Grid | Blueprint |
+| Digital | Chalkboard | Comic |
+| Whiteboard | | |
+
+Switching themes mid-drawing never loses a stroke, because the drawing lives on a separate transparent layer
+from the texture.
+
+### Drawing studio
+
+Nine drawing tools (Pencil, Pen, Marker, Brush, Spray, Watercolour, Chalk, Pixel, Eraser) and three shape
+tools (Line, Rectangle, Circle), plus undo, redo and clear.
+
+- Full Pointer Events support: mouse, touch and stylus, with pressure when the device reports it.
+- Real undo/redo history over **vector strokes**, so undo is exact, resize replays losslessly, and the
+  procedural brushes are deterministic (each stroke carries a seed).
+- Brush size (1–120), opacity, a theme-aware palette, universal swatches and a custom colour picker.
+- `Ctrl`/`Cmd` + `Z` undoes, `Ctrl`/`Cmd` + `Shift` + `Z` redoes.
+- The canvas is responsive; resizing keeps the drawing.
+
+### Twenty AI styles
+
+Cartoon 3D, Anime, Fantasy, Watercolour, Oil Painting, Cyberpunk, Pixel Art, Photorealistic, Comic Book,
+Clay, Paper Cut, Low Poly, Vintage, Pencil Sketch, Storybook, Retro 80s, Gothic, Isometric, Surreal and
+Cinematic — each with its own preview card, gradient and style-specific prompt.
+
+The canvas theme and the AI style are completely independent: you can draw on newsprint and transform it
+into a cyberpunk neon poster.
+
+### Magic Transform
+
+A full-screen interstitial with pulsing rings, a sweep shimmer, staged progress and a live preview of your
+drawing, then a reveal of the generated artwork.
+
+### Gallery
+
+Everything you make is stored locally in **IndexedDB** (`doodlevelse` database) — the original drawing, the
+composited artwork, every generated variation, the canvas theme, the AI style, the date and any challenge
+information. From the gallery you can view, download, delete, compare against the original, or reopen a
+piece in the studio and transform it again in a different style.
+
+### Drawing challenges
+
+A local collection of 64 prompts across Creatures, Vehicles, Places, Worlds, Characters, Objects and
+Abstract, with three difficulty levels and per-prompt hints.
+
+- A **daily challenge** that is deterministic — the same prompt for everyone on a given day.
+- **Random prompt** generation, optionally filtered by difficulty.
+- A **countdown timer** scaled to the difficulty (5 / 10 / 20 minutes).
+- **Score tracking**, **daily streaks**, and 12 **achievements**.
+- Progress is kept in `localStorage` and can be reset from Settings.
+
+---
+
+## Tech
+
+- React 19 + TypeScript 5.9 + Vite 7
+- Tailwind CSS v4 (CSS-first `@theme` configuration, via `@tailwindcss/vite`)
+- HTML Canvas 2D API for the drawing surface, textures and export
+- Framer Motion for transitions
+- lucide-react for icons
+- React Router v7 for the six pages
+
+No runtime dependencies beyond the above.
+
+### Pages
+
+| Route | Page |
+| --- | --- |
+| `/` | Home |
+| `/canvas` | Canvas selector |
+| `/studio` | Drawing studio |
+| `/result` | AI result |
+| `/challenges` | Challenges |
+| `/gallery` | My gallery |
+
+---
+
+## Project structure
+
+```
+src/
+  components/     Canvas, toolbar, brush panel, style gallery, comparisons, modals
+  data/           canvasThemes.ts (10 texture engines), aiStyles.ts (20 styles), challenges.ts
+  lib/            brushes.ts, textures.ts, exporter.ts, minimax.ts, db.ts, challengeEngine.ts
+  pages/          Home, CanvasSelector, Studio, Result, Challenges, Gallery
+  state/          StudioContext.tsx — drawing, brush, theme, style, variations
+  hooks/          useGallery.ts
+.smoke/
+  cdp.mjs         Headless smoke test (see below)
+```
+
+---
+
+## Smoke test
+
+`.smoke/cdp.mjs` drives headless Chrome over the DevTools Protocol using Node's built-in
+`WebSocket` — it adds **no dependencies**. It checks the real workflow end to end:
+
+```bash
+npm run dev            # in one terminal
+node .smoke/cdp.mjs    # in another
+```
+
+It verifies that all six pages render without console errors, that drawing registers on the ink
+layer, that undo/redo and theme switching preserve the drawing pixel-for-pixel, that all twelve
+tools switch, that the challenge timer runs, that Style Roulette picks three styles, that a
+missing API key fails gracefully, that saving writes to IndexedDB and reopens in the gallery, and
+that a Magic Transform sends **exactly one** request carrying the drawing as a base64 PNG
+reference. The MiniMax call is intercepted with a stub, so the test never spends money.
+
+Set `DV_TRACE=1` to log every evaluated expression, and `BASE_URL` to point it at a different
+origin.
+
+---
+
+## Browser support
+
+Chrome / Edge / Firefox / Safari (current versions). Requires Pointer Events, Canvas 2D, IndexedDB and
+`localStorage`. Private-browsing modes that block IndexedDB will fall back to an empty gallery rather than
+crashing.
+
+---
+
+## Licence
+
+Personal project. MiniMax is a trademark of its respective owner.

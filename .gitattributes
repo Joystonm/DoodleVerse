@@ -1,0 +1,13 @@
+# Normalise line endings in the repository; check out with LF everywhere.
+* text=auto eol=lf
+
+# Keep Windows-only scripts as CRLF.
+*.cmd  text eol=crlf
+*.bat  text eol=crlf
+
+# Binary assets are never diffed.
+*.png  binary
+*.jpg  binary
+*.jpeg binary
+*.ico  binary
+*.woff2 binary
