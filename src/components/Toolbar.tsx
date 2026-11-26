@@ -44,11 +44,22 @@ const SHAPE_TOOLS: ToolDef[] = [
   { id: 'circle', label: 'Circle', icon: CircleIcon, group: 'shape' },
 ]
 
-export function Toolbar() {
+/**
+ * The tool palette.
+ *
+ * `grid` is the desktop sidebar — a three-column grid so the nine drawing
+ * tools fill three exact rows and the three shape tools fill one, which keeps
+ * every icon on the same baseline. `strip` is the mobile layout: a single
+ * horizontally scrollable row.
+ */
+export function Toolbar({ variant = 'grid' }: { variant?: 'grid' | 'strip' }) {
   const { brush, setBrush, undo, redo, clearCanvas, canUndo, canRedo } = useStudio()
 
-  const renderTool = (tool: ToolDef) => {
+  const toolButton = (tool: ToolDef) => {
     const active = brush.tool === tool.id
+    // In the grid the button fills its track; in the strip it stays a fixed
+    // square so the icons do not squash.
+    const size = variant === 'strip' ? 'h-11 w-11 shrink-0' : 'h-11 w-full'
     return (
       <button
         key={tool.id}
@@ -57,27 +68,22 @@ export function Toolbar() {
         title={tool.label}
         aria-label={tool.label}
         aria-pressed={active}
-        className={`flex h-10 w-10 items-center justify-center rounded-xl transition-colors duration-150 ${
+        className={`group relative grid place-items-center rounded-xl transition-colors duration-150 ${size} ${
           active
             ? 'bg-canvas-900 text-canvas-50 shadow-[0_4px_12px_-6px_rgba(30,26,21,0.6)]'
             : 'text-canvas-500 hover:bg-canvas-100 hover:text-canvas-900'
         }`}
       >
-        <tool.icon size={17} strokeWidth={active ? 2.2 : 1.9} />
+        <tool.icon size={18} strokeWidth={active ? 2.2 : 1.9} />
+        {active && (
+          <span className="absolute -left-px top-1/2 h-4 w-[3px] -translate-y-1/2 rounded-r-full bg-ember-500" />
+        )}
       </button>
     )
   }
 
-  return (
+  const history = (
     <div className="flex items-center gap-1">
-      <div className="flex flex-wrap items-center gap-0.5">{DRAW_TOOLS.map(renderTool)}</div>
-
-      <div className="mx-1.5 h-6 w-px bg-canvas-200" />
-
-      <div className="flex items-center gap-0.5">{SHAPE_TOOLS.map(renderTool)}</div>
-
-      <div className="mx-1.5 h-6 w-px bg-canvas-200" />
-
       <IconButton label="Undo (Ctrl+Z)" size="sm" onClick={undo} disabled={!canUndo}>
         <Undo2 size={16} />
       </IconButton>
@@ -87,6 +93,42 @@ export function Toolbar() {
       <IconButton label="Clear canvas" size="sm" variant="danger" onClick={clearCanvas}>
         <Trash2 size={16} />
       </IconButton>
+    </div>
+  )
+
+  if (variant === 'strip') {
+    return (
+      // `w-0 min-w-full` keeps the strip's intrinsic width out of the layout:
+      // without it the row's min-content width would widen the whole studio
+      // column on narrow screens instead of scrolling inside the card.
+      <div className="flex w-0 min-w-full items-center gap-1 overflow-x-auto pb-0.5 no-scrollbar">
+        {DRAW_TOOLS.map(toolButton)}
+        <span className="mx-1 h-6 w-px shrink-0 bg-canvas-200" />
+        {SHAPE_TOOLS.map(toolButton)}
+        <span className="mx-1 h-6 w-px shrink-0 bg-canvas-200" />
+        {history}
+      </div>
+    )
+  }
+
+  return (
+    <div className="space-y-3">
+      <div className="grid grid-cols-3 gap-1.5">{DRAW_TOOLS.map(toolButton)}</div>
+
+      <div className="flex items-center gap-2">
+        <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-canvas-400">
+          Shapes
+        </span>
+        <span className="h-px flex-1 bg-canvas-200" />
+      </div>
+
+      <div className="grid grid-cols-3 gap-1.5">{SHAPE_TOOLS.map(toolButton)}</div>
+
+      <div className="flex items-center gap-2 pt-0.5">
+        <span className="h-px flex-1 bg-canvas-200" />
+      </div>
+
+      {history}
     </div>
   )
 }

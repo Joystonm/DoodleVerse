@@ -35,3 +35,6 @@ pnpm-debug.log*
 
 # Local data dumps
 *.local.json
+
+# Smoke-test screenshots (debug artefacts, regenerated on demand)
+.smoke/*.png

@@ -49,6 +49,9 @@ export function DrawingCanvas({ className = '' }: { className?: string }) {
       const committed = committedRef.current
       committed.width = Math.max(1, Math.round(rect.width * dpr))
       committed.height = Math.max(1, Math.round(rect.height * dpr))
+      // The texture has to be painted *after* the layer has a size — on the
+      // first pass the canvas is still 0×0 and the render is skipped.
+      paintBackgroundRef.current()
       redraw()
     })
     observer.observe(wrap)
@@ -66,6 +69,11 @@ export function DrawingCanvas({ className = '' }: { className?: string }) {
     ctx.clearRect(0, 0, bg.width, bg.height)
     theme.render(ctx, bg.width, bg.height, { options: themeOptions, seed: 1337 })
   }, [theme, themeOptions])
+
+  // The resize observer is created once, so it needs a way to reach the
+  // *current* renderer rather than the one captured on the first render.
+  const paintBackgroundRef = useRef(renderBackground)
+  paintBackgroundRef.current = renderBackground
 
   /** Replay every stroke onto the committed layer and copy it to the screen. */
   const redraw = useCallback(() => {

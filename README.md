@@ -224,6 +224,20 @@ reference. The MiniMax call is intercepted with a stub, so the test never spends
 Set `DV_TRACE=1` to log every evaluated expression, and `BASE_URL` to point it at a different
 origin.
 
+Two smaller helpers sit alongside it, both dependency-free:
+
+```bash
+node .smoke/shot.mjs /studio 1440 900 studio          # screenshot a route
+node .smoke/shot.mjs /studio 390 844 mobile full       # …at phone width, full page
+node .smoke/overflow.mjs /studio 390 844               # report horizontal overflow
+```
+
+`shot.mjs` takes `<path> [width] [height] [outName] [full] [script] [drag]` — the optional
+`script` runs in the page before the capture (useful for opening a menu) and `drag` draws a
+squiggle on the canvas so a screenshot shows real ink. `overflow.mjs` lists every element wider
+than the viewport, which is how the studio's mobile layout was traced to the one element that
+was setting the column width.
+
 ---
 
 ## Browser support

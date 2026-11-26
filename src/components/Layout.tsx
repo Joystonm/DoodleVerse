@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 import { GalleryVerticalEnd, Images, LayoutGrid, Settings, Sparkles, Trophy } from 'lucide-react'
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useStudio } from '../state/StudioContext'
 import { SettingsSheet } from './SettingsSheet'
 
@@ -32,6 +32,7 @@ export function Layout({ children }: { children: ReactNode }) {
   const [settingsOpen, setSettingsOpen] = useState(false)
   const { toast } = useStudio()
   const location = useLocation()
+  const mainRef = useRef<HTMLElement>(null)
 
   useEffect(() => {
     const open = () => setSettingsOpen(true)
@@ -40,12 +41,18 @@ export function Layout({ children }: { children: ReactNode }) {
   }, [])
 
   useEffect(() => {
-    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior })
+    // <main> is the scroll container, not the window.
+    mainRef.current?.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior })
   }, [location.pathname])
 
+  const isStudio = location.pathname.startsWith('/studio')
+
   return (
-    <div className="flex min-h-full flex-col bg-canvas-50">
-      <header className="sticky top-0 z-40 border-b border-canvas-200/80 bg-canvas-50/85 backdrop-blur-md">
+    // A fixed viewport-height shell: the header stays put and <main> is the
+    // only thing that scrolls. That is what lets the studio fill the screen
+    // without the whole page growing underneath it.
+    <div className="flex h-dvh flex-col overflow-hidden bg-canvas-50">
+      <header className="z-40 shrink-0 border-b border-canvas-200/80 bg-canvas-50/85 backdrop-blur-md">
         <div className="mx-auto flex h-14 w-full max-w-[1400px] items-center justify-between gap-4 px-4 sm:px-6">
           <Logo />
 
@@ -80,14 +87,14 @@ export function Layout({ children }: { children: ReactNode }) {
         </div>
 
         {/* Mobile nav */}
-        <div className="flex items-center gap-1 overflow-x-auto border-t border-canvas-200/70 px-3 py-1.5 no-scrollbar md:hidden">
+        <div className="flex items-center gap-0.5 overflow-x-auto border-t border-canvas-200/70 px-3 py-1.5 no-scrollbar md:hidden">
           {NAV.map((item) => (
             <NavLink
               key={item.to}
               to={item.to}
               end={item.end}
               className={({ isActive }) =>
-                `inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-[13px] font-medium transition-colors ${
+                `inline-flex shrink-0 items-center gap-1 rounded-lg px-2 py-1.5 text-[12.5px] font-medium transition-colors ${
                   isActive ? 'bg-canvas-900 text-canvas-50' : 'text-canvas-600'
                 }`
               }
@@ -99,9 +106,20 @@ export function Layout({ children }: { children: ReactNode }) {
         </div>
       </header>
 
-      <main className="flex-1">{children}</main>
+      <main
+        ref={mainRef}
+        className={`flex-1 min-h-0 ${isStudio ? 'overflow-y-auto lg:overflow-hidden' : 'overflow-y-auto'}`}
+      >
+        {children}
+      </main>
 
-      <footer className="border-t border-canvas-200 bg-canvas-100/60">
+      {/* The studio owns the full viewport height — a footer here would push
+          the workspace out of view and force the page to scroll. */}
+      <footer
+        className={`shrink-0 border-t border-canvas-200 bg-canvas-100/60 ${
+          isStudio ? 'hidden' : ''
+        }`}
+      >
         <div className="mx-auto flex w-full max-w-[1400px] flex-col gap-3 px-4 py-8 text-[13px] text-canvas-500 sm:flex-row sm:items-center sm:justify-between sm:px-6">
           <div className="flex items-center gap-2.5">
             <Logo compact />
