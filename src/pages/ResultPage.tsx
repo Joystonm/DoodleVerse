@@ -19,6 +19,7 @@ import { Badge, Button, Card, SectionLabel } from '../components/ui'
 import { useStudio, EXPORT_WIDTH, EXPORT_HEIGHT } from '../state/StudioContext'
 import { compositeArtwork, downloadCanvas, renderDrawingCanvas } from '../lib/exporter'
 import { base64ToBlob, downloadBlob, downloadUrl, estimateCost, getArea, getModel } from '../lib/imageApi'
+import { limitMessage } from '../lib/usageLimit'
 import { AI_STYLES, getStyle } from '../data/aiStyles'
 import type { AiStyleId } from '../types'
 
@@ -38,7 +39,11 @@ export default function ResultPage() {
     generationError,
     saveToGallery,
     clearVariations,
+    usage,
   } = useStudio()
+
+  /** True once the day's allowance is used up. */
+  const exhausted = usage !== null && !usage.allowed
 
   const [showStyles, setShowStyles] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -204,7 +209,7 @@ export default function ResultPage() {
               <Button
                 variant="magic"
                 onClick={() => void regenerate([styleId])}
-                disabled={busy || generating || strokes.length === 0}
+                disabled={busy || generating || strokes.length === 0 || exhausted}
               >
                 <RefreshCw size={14} className={busy ? 'dv-spin-slow' : ''} />
                 Regenerate in {getStyle(styleId).name}
@@ -214,6 +219,13 @@ export default function ResultPage() {
                 {showStyles ? 'Hide styles' : 'Browse styles'}
               </Button>
             </div>
+
+            {usage && (
+              <p className="mt-2.5 text-[11px] text-canvas-400">
+                {usage.remaining} of {usage.limit} generations left today
+                {exhausted ? ` · ${limitMessage(usage)}` : ''}
+              </p>
+            )}
 
             <p className="mt-2.5 text-[11px] text-canvas-400">
               Estimated cost per request: ${estimateCost({ model: getModel(), area: getArea(), n: 3 }).toFixed(3)} ·
@@ -229,7 +241,7 @@ export default function ResultPage() {
             <Button
               variant="secondary"
               className="mt-3"
-              disabled={busy || generating || strokes.length === 0}
+              disabled={busy || generating || strokes.length === 0 || exhausted}
               onClick={() => {
                 const picks = AI_STYLES.filter((s) => s.id !== styleId)
                   .sort(() => Math.random() - 0.5)

@@ -28,6 +28,7 @@ import { getStyle } from '../data/aiStyles'
 import { useStudio, EXPORT_WIDTH, EXPORT_HEIGHT } from '../state/StudioContext'
 import { compositeArtwork, downloadCanvas, renderDrawingCanvas } from '../lib/exporter'
 import { estimateCost, getArea, getModel, hasApiKey } from '../lib/imageApi'
+import { limitMessage } from '../lib/usageLimit'
 
 /** What part of the drawing the image API receives as the image reference. */
 const REFERENCE_OPTIONS = [
@@ -66,6 +67,7 @@ export default function StudioPage() {
     generate,
     saveToGallery,
     activeChallenge,
+    usage,
   } = useStudio()
 
   const [themeOpen, setThemeOpen] = useState(false)
@@ -381,11 +383,17 @@ export default function StudioPage() {
               </div>
             )}
 
+            {usage && !usage.allowed && (
+              <div className="mt-3 rounded-lg border border-ember-200 bg-ember-50 px-3 py-2 text-[11px] leading-relaxed text-ember-800">
+                {limitMessage(usage)}
+              </div>
+            )}
+
             <Button
               variant="magic"
               size="lg"
               className="mt-4 w-full"
-              disabled={generating}
+              disabled={generating || (usage !== null && !usage.allowed)}
               onClick={() => void doTransform()}
             >
               <Sparkles size={17} />
@@ -397,6 +405,7 @@ export default function StudioPage() {
                 {strokes.length === 0
                   ? 'Draw something first'
                   : `3 interpretations · ~$${estimateCost({ model: getModel(), area: getArea(), n: 3 }).toFixed(3)}`}
+                {usage ? ` · ${usage.remaining} of ${usage.limit} left today` : ''}
               </span>
               {variations.length > 0 && (
                 <button

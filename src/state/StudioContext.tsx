@@ -31,6 +31,7 @@ import {
   type Provider,
 } from '../lib/imageApi'
 import { saveArtwork, clearSession, loadSession, saveSession } from '../lib/db'
+import { consumeUsage, fetchUsage, limitMessage, type UsageState } from '../lib/usageLimit'
 import {
   completeChallenge,
   recordArtworkSaved,
@@ -117,6 +118,8 @@ interface StudioValue {
   generate: (styleIds: AiStyleId[], countPerStyle?: number) => Promise<boolean>
   clearVariations: () => void
   estimatedCost: number
+  /** The day's generation allowance, as the server counts it. */
+  usage: UsageState | null
 
   /* gallery */
   saveToGallery: (title?: string) => Promise<string | null>
@@ -216,8 +219,25 @@ export function StudioProvider({ children }: { children: ReactNode }) {
 
   const [activeChallenge, setActiveChallenge] = useState<ActiveChallenge | null>(null)
   const [toast, setToast] = useState<string | null>(null)
+  /** The day's generation allowance, counted on the server. */
+  const [usage, setUsage] = useState<UsageState | null>(null)
 
   const theme = useMemo(() => getTheme(themeId), [themeId])
+
+  /* ---------------- daily allowance ---------------- */
+
+  // Ask the server how many generations are left today. The count lives
+  // there, keyed by the visitor's address, so it survives anything the
+  // browser can do.
+  useEffect(() => {
+    let cancelled = false
+    void fetchUsage().then((state) => {
+      if (!cancelled) setUsage(state)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [])
 
   const showToast = useCallback((message: string) => {
     setToast(message)
@@ -327,6 +347,29 @@ export function StudioProvider({ children }: { children: ReactNode }) {
           detail: 'Add your key in Settings (or set VITE_IMAGE_API_KEY) to transform your drawing.',
           retryable: false,
           needsKey: true,
+        })
+        return false
+      }
+
+      // Take one unit of the day's allowance before the request goes out.
+      // The server counts them, so the browser cannot ask for more than it
+      // is given — and a request it cannot pay for never reaches the API.
+      const allowance = await consumeUsage()
+      if (!allowance) {
+        setGenerationError({
+          title: 'The daily limit could not be checked',
+          detail:
+            'This site only generates images for visitors the server has counted, and the counter could not be reached. Try again in a moment.',
+          retryable: true,
+        })
+        return false
+      }
+      setUsage(allowance)
+      if (!allowance.allowed) {
+        setGenerationError({
+          title: 'Daily limit reached',
+          detail: limitMessage(allowance),
+          retryable: false,
         })
         return false
       }
@@ -599,6 +642,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
     generate,
     clearVariations,
     estimatedCost,
+    usage,
     saveToGallery,
     loadArtwork,
     activeChallenge,

@@ -3,9 +3,13 @@
 A creative AI drawing game that runs **entirely in the browser**. Pick a canvas, draw something, choose an
 AI style, and the AI re-renders your actual sketch into a finished piece of artwork.
 
-There is **no backend**. No Express, no Node server, no Supabase, no Firebase, no external database, no
-server-side processing of any kind. Every drawing, texture, transformation and stored artwork lives in your
-browser.
+Every drawing, texture, transformation and stored artwork lives in your browser — no Express, no Node app, no
+Supabase, no Firebase, no database of your own. The image API is called straight from the page, with no proxy
+in between.
+
+The one thing that runs on a server is the **daily generation limit**: a small Vercel function that counts how
+many images each visitor has asked for today, so a shared API key cannot be drained. See
+[Daily generation limit](#daily-generation-limit).
 
 ---
 
@@ -75,7 +79,8 @@ baked in unless you accept that.
 
 The image service's endpoints were verified to allow browser-origin requests directly
 (`Access-Control-Allow-Origin: *`, with `Authorization` in the allowed request headers), so **the browser
-calls the image API directly**. No proxy, no server.
+calls the image API directly**. The image itself never touches a server — only the count of requests does,
+for the [daily limit](#daily-generation-limit).
 
 Two API paths are supported, chosen by `VITE_IMAGE_MODEL`:
 
@@ -107,6 +112,67 @@ preserve the subject's composition and features.
 - One style → **one** request with `n: 3`, giving three variations from a single call.
 - Style Roulette → three requests with `n: 1`, because each style needs its own prompt.
 - The reference image is rendered **once** and reused across every request in a batch.
+
+---
+
+## Daily generation limit
+
+Every visitor gets **5 generations a day**. The count lives on the server, so it cannot be raised from the
+browser — clearing site data, opening a private window or editing `localStorage` all leave it where it is.
+
+Each generation is counted when it is *asked for*, not when it succeeds: the studio takes one unit from the
+allowance before the request goes out, and a request that never received a unit is never sent.
+
+### How it works
+
+| | |
+| --- | --- |
+| `GET /api/usage` | How many are left today. Spends nothing. |
+| `POST /api/usage` | Takes one generation. Refused once the day's allowance is gone. |
+
+The counter is keyed by the visitor's IP address and the current **UTC** day, and it lives in Upstash Redis
+(the service Vercel's Marketplace lists as *Vercel KV*). The step that takes a unit is a single Lua script,
+so two visitors arriving at once cannot both slip past the last one.
+
+When the allowance is used up, the Transform and Regenerate buttons are disabled and the page says when it
+resets. If the counter cannot be reached at all, the request is **refused** — a limit that can be bypassed by
+being offline is not a limit.
+
+### Setting it up
+
+Add these to the Vercel project's environment variables (Settings → Environment Variables):
+
+| Variable | Required | What it is |
+| --- | --- | --- |
+| `KV_REST_API_URL` | yes | The Upstash Redis REST URL. |
+| `KV_REST_API_TOKEN` | yes | The Upstash Redis REST token. |
+| `DAILY_GENERATION_LIMIT` | no | Generations per day. Defaults to `5`. |
+
+Create the store from the Vercel Marketplace (Upstash), or at
+[console.upstash.com](https://console.upstash.com) — it hands out both values. The app is then deployed as
+usual: `api/usage.ts` is picked up as a serverless function automatically, and `vercel.json` keeps the SPA
+rewrite from swallowing the `/api` route.
+
+Without `KV_REST_API_URL` and `KV_REST_API_TOKEN` the endpoint answers `503` and **no generation is
+possible** — the site fails closed rather than open, so a missing variable cannot quietly cost you money.
+
+### Locally
+
+`npm run dev` answers the same routes from an in-memory counter, so the studio behaves exactly as it does
+when deployed and the limit can be exercised without a store. The counter resets when the dev server
+restarts. To try a different number, set `DAILY_GENERATION_LIMIT` in `.env`:
+
+```ini
+DAILY_GENERATION_LIMIT=5
+```
+
+### What this does not stop
+
+The API key is compiled into the JavaScript bundle, so **a determined visitor can still call the image API
+directly** from the browser console, or reach it from a different address (a VPN, mobile data) and get a
+fresh allowance of five. This limit stops the app from spending more than five generations per visitor per
+day; it does not make the key secret. Only a proxy — where the key stays on the server and the browser
+never sees it — closes that hole.
 
 ---
 
@@ -205,15 +271,20 @@ No runtime dependencies beyond the above.
 src/
   components/     Canvas, toolbar, brush panel, style gallery, comparisons, modals
   data/           canvasThemes.ts (10 texture engines), aiStyles.ts (20 styles), challenges.ts
-  lib/            brushes.ts, textures.ts, exporter.ts, imageApi.ts, db.ts, challengeEngine.ts
+  lib/            brushes.ts, textures.ts, exporter.ts, imageApi.ts, usageLimit.ts, db.ts, challengeEngine.ts
   pages/          Home, CanvasSelector, Studio, Result, Challenges, Gallery
   state/          StudioContext.tsx — drawing, brush, theme, style, variations
   hooks/          useGallery.ts
+api/
+  usage.ts        The Vercel function behind /api/usage
+  _usage-core.ts  The shared limit logic (also used by the dev server)
 .smoke/
   cdp.mjs         Headless smoke test (see below)
   result-check.mjs  Focused regression check for the /result comparison
   persist-check.mjs Isolation check for the IndexedDB session restore
   header-check.mjs   Checks the top-bar navigation and the settings sheet
+  limit-check.mjs    Checks the daily generation limit
+  limit-ui-check.mjs Checks that the limit reaches the studio and result pages
   shot.mjs        Screenshot helper
   overflow.mjs    Layout overflow report
   pixel.mjs       PNG pixel sampler
@@ -278,6 +349,25 @@ navigation any more.
 
 ```bash
 node .smoke/header-check.mjs
+```
+
+`.smoke/limit-check.mjs` covers the daily limit: that `/api/usage` reports how many generations are left
+without spending any, that each `POST` spends exactly one, that the request past the limit is refused
+without moving the count, and that reading the counter never changes it. The dev server answers the same
+routes, so it runs against `npm run dev`.
+
+```bash
+node .smoke/limit-check.mjs
+```
+
+`.smoke/limit-ui-check.mjs` covers the other half — that the limit reaches the interface. It asks the
+server what the allowance is, draws a stroke, and checks that the studio and the result page both say how
+many generations are left, that the Magic Transform, Regenerate and random-styles buttons are enabled
+while the allowance lasts and disabled once it is gone, and that the studio explains the refusal. Run it
+once before and once after `limit-check.mjs` to cover both states.
+
+```bash
+node .smoke/limit-ui-check.mjs
 ```
 
 Two smaller helpers sit alongside it, both dependency-free:
