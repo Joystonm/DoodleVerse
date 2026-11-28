@@ -250,6 +250,48 @@ when the machine it runs on has a key in `.env`.
 
 ---
 
+## Entire — agent session tracking
+
+This repo has [Entire](https://entire.com) enabled, so every Claude Code session that touches it is
+recorded as a *checkpoint*: the prompts, the edits and the decisions, anchored to the commit they
+belong to.
+
+The [Entire CLI](https://docs.entire.io/cli) is installed and wired in:
+
+- `.entire/settings.json` — checkpoint storage (git refs, one ref per checkpoint)
+- `.entire/.gitignore` — keeps `tmp/`, `metadata/`, `logs/` and local settings untracked
+- `.claude/settings.json` — the Claude Code hooks (session start/stop, pre/post task, user prompt,
+  subagent, stop-failure)
+- git hooks — `pre-push`, `commit-msg`, `post-commit`, `post-rewrite`, `prepare-commit-msg`
+
+```bash
+entire status        # is Entire on, for which agent, where checkpoints sync to
+entire doctor        # diagnose and fix session issues
+entire search "canvas resize"   # semantic search across checkpoints, commits and sessions
+entire checkpoint explain       # what a checkpoint contains and why it was created
+entire session list             # the sessions recorded in this repo
+entire activity                 # your activity overview
+```
+
+Checkpoints are pushed to `origin` on `git push`, which is what makes them appear on
+[entire.com/gh/Joystonm/DoodleVerse](https://entire.com/gh/Joystonm/DoodleVerse). **This repo is
+public, and checkpoints contain agent transcripts.** Secret redaction is best effort, not
+bulletproof — a session that reads `.env` could put the MiniMax key into a transcript. To keep
+sessions on this machine only:
+
+```bash
+entire configure --local --skip-push-sessions
+```
+
+Existing Claude Code transcripts can be imported as read-only checkpoints:
+
+```bash
+entire import claude-code            # the past month, anchored to a commit
+entire import claude-code --dry-run  # report first
+```
+
+---
+
 ## Browser support
 
 Chrome / Edge / Firefox / Safari (current versions). Requires Pointer Events, Canvas 2D, IndexedDB and
