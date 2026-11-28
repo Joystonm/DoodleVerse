@@ -1,0 +1,1 @@
+when i click on regenerate button the UI , that pops up is design is not good . texts not visible etc
