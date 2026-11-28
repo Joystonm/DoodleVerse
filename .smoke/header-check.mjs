@@ -6,8 +6,8 @@
 //   · the settings sheet — the only place the API key can be entered —
 //     is still reachable through the 'dv:settings' event that the "Add API
 //     key" button on the generation error dispatches;
-//   · /challenges and /gallery still render, because the home page links to
-//     them.
+//   · /challenges and /gallery still render, even though nothing links to
+//     them from the navigation or the home page any more.
 //
 //   node .smoke/header-check.mjs
 

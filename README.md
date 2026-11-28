@@ -272,8 +272,9 @@ node .smoke/persist-check.mjs
 
 `.smoke/header-check.mjs` covers the top bar: that it carries the navigation it is supposed to
 carry and nothing else, that the settings sheet — the only place the API key can be typed —
-still opens through the `dv:settings` event the "Add API key" button dispatches, and that the pages
-the home page links to still render.
+still opens through the `dv:settings` event the "Add API key" button dispatches, and that the
+`/challenges` and `/gallery` routes still render even though nothing links to them from the
+navigation any more.
 
 ```bash
 node .smoke/header-check.mjs
