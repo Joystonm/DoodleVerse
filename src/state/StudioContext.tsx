@@ -342,9 +342,13 @@ export function StudioProvider({ children }: { children: ReactNode }) {
         return false
       }
       if (!hasApiKey()) {
+        // No key at all. On a published site that means the deployment was
+        // built without one — the owner's problem, not the visitor's, so the
+        // message says so rather than asking the visitor to add a key.
         setGenerationError({
-          title: 'API key required',
-          detail: 'Add your key in Settings (or set VITE_IMAGE_API_KEY) to transform your drawing.',
+          title: 'This site has no API key',
+          detail:
+            'The site was published without an image API key, so nothing can be generated. Its owner needs to set VITE_IMAGE_API_KEY in the project’s environment variables and redeploy — or add a key in Settings for this browser only.',
           retryable: false,
           needsKey: true,
         })

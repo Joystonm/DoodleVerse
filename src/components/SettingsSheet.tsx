@@ -3,12 +3,13 @@ import { Eye, EyeOff, KeyRound, Trash2, TriangleAlert } from 'lucide-react'
 import { Modal, Button, SectionLabel } from './ui'
 import {
   API_KEY_STORAGE_KEY,
+  apiKeyOrigin,
   getArea,
   getBaseUrl,
   getModel,
-  hasApiKey,
   modelLabel,
   setApiKey,
+  type ApiKeyOrigin,
 } from '../lib/imageApi'
 import { loadProgress, resetProgress } from '../lib/challengeEngine'
 
@@ -17,6 +18,8 @@ export function SettingsSheet({ open, onClose }: { open: boolean; onClose: () =>
   const [reveal, setReveal] = useState(false)
   const [saved, setSaved] = useState(false)
   const [confirmReset, setConfirmReset] = useState(false)
+  /** Which key is in use: the one built into the site, or one stored here. */
+  const [origin, setOrigin] = useState<ApiKeyOrigin>(() => apiKeyOrigin())
 
   useEffect(() => {
     if (!open) return
@@ -24,15 +27,23 @@ export function SettingsSheet({ open, onClose }: { open: boolean; onClose: () =>
     setReveal(false)
     setSaved(false)
     setConfirmReset(false)
+    setOrigin(apiKeyOrigin())
   }, [open])
 
-  const configured = hasApiKey()
+  const configured = origin !== 'none'
 
   const save = () => {
     setApiKey(key)
+    setOrigin(apiKeyOrigin())
     setSaved(true)
     setKey('')
     window.setTimeout(() => setSaved(false), 2200)
+  }
+
+  /** Drop the key stored in this browser and fall back to the built-in one. */
+  const forget = () => {
+    setApiKey('')
+    setOrigin(apiKeyOrigin())
   }
 
   return (
@@ -76,15 +87,21 @@ export function SettingsSheet({ open, onClose }: { open: boolean; onClose: () =>
             >
               <TriangleAlert size={14} className="mt-0.5 shrink-0" />
               <span>
-                {configured ? (
+                {origin === 'build' ? (
                   <>
-                    A key is configured. It is stored in this browser only and never leaves your device except
-                    in requests to the image API.
+                    Using the key built into this site. Every visitor gets it automatically — there is nothing to
+                    add.
+                  </>
+                ) : origin === 'browser' ? (
+                  <>
+                    Using the key stored in this browser. It overrides the one built into the site, and it never
+                    leaves this device except in requests to the image API.
                   </>
                 ) : (
                   <>
-                    No key configured. Add one above, or set <code className="font-mono">VITE_IMAGE_API_KEY</code>{' '}
-                    in a <code className="font-mono">.env</code> file and restart the dev server. Get a key at{' '}
+                    No key in this build and none in this browser, so no image can be generated. Add one above,
+                    or set <code className="font-mono">VITE_IMAGE_API_KEY</code> in a{' '}
+                    <code className="font-mono">.env</code> file and restart the dev server. Get a key at{' '}
                     <a
                       href="https://platform.minimax.io"
                       target="_blank"
@@ -98,6 +115,18 @@ export function SettingsSheet({ open, onClose }: { open: boolean; onClose: () =>
                 )}
               </span>
             </div>
+
+            {origin === 'browser' && (
+              <div className="flex items-center justify-between gap-3">
+                <p className="text-[11px] leading-relaxed text-canvas-400">
+                  Forget it to go back to the key built into the site.
+                </p>
+                <Button size="sm" variant="secondary" onClick={forget}>
+                  <Trash2 size={13} />
+                  Forget stored key
+                </Button>
+              </div>
+            )}
 
             {saved && (
               <p className="text-xs font-medium text-emerald-700">Key saved to this browser.</p>

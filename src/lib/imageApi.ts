@@ -61,6 +61,25 @@ export function getApiKey(): string {
   return env().VITE_IMAGE_API_KEY?.trim() ?? ''
 }
 
+/**
+ * Where the key in use comes from.
+ *
+ *   'build'   — compiled into the bundle from VITE_IMAGE_API_KEY. This is the
+ *               normal case for a published site: every visitor gets it and
+ *               nobody has to add anything.
+ *   'browser' — typed into the Settings sheet and kept in localStorage.
+ *   'none'    — the build has no key and the browser has none either, so
+ *               nothing can be generated. That is a deployment problem, not
+ *               something the visitor can fix.
+ */
+export type ApiKeyOrigin = 'none' | 'browser' | 'build'
+
+export function apiKeyOrigin(): ApiKeyOrigin {
+  if (localKey().trim()) return 'browser'
+  if (env().VITE_IMAGE_API_KEY?.trim()) return 'build'
+  return 'none'
+}
+
 export function setApiKey(key: string): void {
   try {
     if (key.trim()) localStorage.setItem(API_KEY_STORAGE_KEY, key.trim())
@@ -72,6 +91,11 @@ export function setApiKey(key: string): void {
 
 export function hasApiKey(): boolean {
   return getApiKey().length > 0
+}
+
+/** True when the build itself carries a key — i.e. visitors need to do nothing. */
+export function hasBuiltInKey(): boolean {
+  return apiKeyOrigin() === 'build'
 }
 
 export function getBaseUrl(): string {

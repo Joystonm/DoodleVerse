@@ -452,7 +452,7 @@ await evaluate(`(() => {
 })()`)
 await sleep(1500)
 const errText = await evaluate(`document.body.innerText`)
-const graceful = /API key required/i.test(errText)
+const graceful = /no API key/i.test(errText)
 const attempted = await evaluate(`(window.__reqs || []).length`)
 if (graceful) {
   notes.push('transform without key → graceful error: true')

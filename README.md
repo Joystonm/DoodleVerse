@@ -60,9 +60,30 @@ Get a key from the provider console — <https://platform.minimax.io> → **API 
 ### You can also paste the key at runtime
 
 If you would rather not put the key in `.env`, try to transform a drawing without one: the studio
-raises an **API key required** banner with an **Add API key** button that opens the settings sheet.
-Enter the key there and it is stored in `localStorage` under `doodlevelse.imageApi.apiKey`, which
-takes priority over the environment variable.
+raises a **This site has no API key** banner with an **Add API key** button that opens the settings
+sheet. Enter the key there and it is stored in `localStorage` under `doodlevelse.imageApi.apiKey`,
+which takes priority over the environment variable. The settings sheet says which of the two is in
+use, and can forget the stored one to go back to the built-in key.
+
+### The key in the published site
+
+Vite compiles `VITE_*` variables into the bundle **at build time**, so the key has to be present
+when the site is built — not when it is visited.
+
+On Vercel: set `VITE_IMAGE_API_KEY` in **Settings → Environment Variables** and redeploy. The key
+is then compiled into the bundle, every visitor gets it automatically, and nobody is ever asked to
+add one.
+
+Two things catch people out:
+
+- **Preview deployments have their own environment.** A preview build does not see the Production
+  variables, so a preview asks for a key while the production site works fine. Add the variable to
+  the Preview environment too, or ignore previews.
+- **The bundle keeps the key it was built with.** Changing the variable needs a redeploy; an old
+  tab that is still running the previous bundle keeps using the previous key.
+
+A site built without a key says so plainly — *"This site has no API key"* — and refuses to generate.
+That message names the deployment, not the visitor, because a visitor cannot fix it.
 
 ### A note on the key
 
@@ -285,6 +306,8 @@ api/
   header-check.mjs   Checks the top-bar navigation and the settings sheet
   limit-check.mjs    Checks the daily generation limit
   limit-ui-check.mjs Checks that the limit reaches the studio and result pages
+  key-check.mjs      Checks that a published site never asks for an API key
+  vite-nokey.config.ts  A dev server with no API key, for the check above
   shot.mjs        Screenshot helper
   overflow.mjs    Layout overflow report
   pixel.mjs       PNG pixel sampler
@@ -368,6 +391,23 @@ once before and once after `limit-check.mjs` to cover both states.
 
 ```bash
 node .smoke/limit-ui-check.mjs
+```
+
+`.smoke/key-check.mjs` checks that a published site never asks its visitors for an API key. It works out
+for itself what the build is like: a build **with** a key must not show the key notice and must not
+produce an "API key" error, while a build **without** one must say so plainly and name the deployment
+rather than the visitor. The image API is stubbed, so nothing is ever sent.
+
+```bash
+node .smoke/key-check.mjs                          # against npm run dev
+```
+
+To check the other half — what a deployment published without a key looks like — start a second server
+whose `envDir` holds no `.env` file, and point the check at it:
+
+```bash
+npx vite --config .smoke/vite-nokey.config.ts      # port 5180, no key
+BASE_URL=http://localhost:5180 node .smoke/key-check.mjs
 ```
 
 Two smaller helpers sit alongside it, both dependency-free:

@@ -379,7 +379,9 @@ export default function StudioPage() {
 
             {!hasApiKey() && (
               <div className="mt-3 rounded-lg border border-ember-200 bg-ember-50 px-3 py-2 text-[11px] leading-relaxed text-ember-800">
-                Add your API key in Settings before transforming.
+                No image API key in this build, so nothing can be transformed. Its owner needs to set{' '}
+                <span className="font-mono">VITE_IMAGE_API_KEY</span> and redeploy — or add one in Settings
+                for this browser only.
               </div>
             )}
 
