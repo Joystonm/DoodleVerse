@@ -202,6 +202,8 @@ src/
   hooks/          useGallery.ts
 .smoke/
   cdp.mjs         Headless smoke test (see below)
+  result-check.mjs  Focused regression check for the /result comparison
+  persist-check.mjs Isolation check for the IndexedDB session restore
   shot.mjs        Screenshot helper
   overflow.mjs    Layout overflow report
   pixel.mjs       PNG pixel sampler
@@ -228,6 +230,35 @@ reference. The MiniMax call is intercepted with a stub, so the test never spends
 
 Set `DV_TRACE=1` to log every evaluated expression, and `BASE_URL` to point it at a different
 origin.
+
+`.smoke/result-check.mjs` is a focused companion for the `/result` page. It stubs MiniMax so that
+the *first* generation answers with solid red images and every later call with solid blue ones,
+which makes "is the comparison still showing the old picture?" a question with an unambiguous
+answer. It then draws, generates, and asserts that:
+
+- the comparison shows the generated image against the original, revealed through a clip path
+  rather than a squashed second copy, with `touch-action: none` so a touch drag never scrolls the
+  page;
+- a fast drag moves the wipe with the pointer **without** re-rendering React state on every
+  `pointermove` — the position is written to a CSS custom property inside a single animation
+  frame, and the committed value only follows on release;
+- the handle responds to the arrow keys;
+- regenerating in a different style swaps the picture in the comparison view, moves the badge to
+  the new style, adds the new result to the grid and marks it as the one being compared — and
+  makes exactly one further API call.
+
+```bash
+node .smoke/result-check.mjs
+```
+
+`.smoke/persist-check.mjs` isolates the other half: it draws one stroke, waits for the session to be
+written, reloads the page and checks the drawing comes back. It exists because the long smoke
+test reports IndexedDB timeouts that do not reproduce on their own — the app's persistence is
+fine, the probe inside the long run is what stalls.
+
+```bash
+node .smoke/persist-check.mjs
+```
 
 Two smaller helpers sit alongside it, both dependency-free:
 

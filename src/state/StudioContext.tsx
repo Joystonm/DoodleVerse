@@ -423,27 +423,33 @@ export function StudioProvider({ children }: { children: ReactNode }) {
 
         const drawingBlob = await toBlob(drawingCanvas)
         const compositeBlob = await toBlob(artworkCanvas)
+
+        // Only the results that produced an image, in the order they arrived.
+        // The newest one is the interpretation the user is looking at, so it
+        // is the one the gallery compares against the original.
+        const withImages = variations.filter((v) => !v.error && (v.b64 || v.url))
         const artworkBlobs: Blob[] = []
-        for (const v of variations) {
+        for (const v of withImages) {
           if (v.b64) artworkBlobs.push(base64Blob(v.b64))
           else if (v.url) artworkBlobs.push(await fetchBlob(v.url))
         }
+        const latest = withImages[withImages.length - 1]
 
         const id = nextId('art')
-        const styleName = variations.length ? variations[0].styleName : getStyle(styleId).name
+        const styleName = latest?.styleName ?? getStyle(styleId).name
         await saveArtwork({
           id,
           title: title?.trim() || `${theme.name} · ${styleName}`,
           createdAt: Date.now(),
           themeId,
           themeName: theme.name,
-          styleId: variations.length ? variations[0].styleId : styleId,
+          styleId: latest?.styleId ?? styleId,
           styleName,
           drawingBlob,
           compositeBlob,
           artworkBlobs,
           strokes,
-          favoriteIndex: artworkBlobs.length ? 0 : null,
+          favoriteIndex: artworkBlobs.length ? artworkBlobs.length - 1 : null,
           fromChallenge: Boolean(activeChallenge),
           challenge: activeChallenge
             ? {

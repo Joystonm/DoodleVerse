@@ -42,6 +42,8 @@ export default function ResultPage() {
 
   const [showStyles, setShowStyles] = useState(false)
   const [busy, setBusy] = useState(false)
+  /** Which result the comparison slider is showing. */
+  const [selectedId, setSelectedId] = useState<string | null>(null)
 
   const originalUrl = useMemo(() => {
     const canvas = compositeArtwork(theme, themeOptions, strokes, EXPORT_WIDTH, EXPORT_HEIGHT)
@@ -53,13 +55,32 @@ export default function ResultPage() {
     return canvas.toDataURL('image/png')
   }, [strokes])
 
-  const best = variations.find((v) => !v.error && (v.b64 || v.url))
+  /**
+   * The results that actually produced an image, oldest first.
+   *
+   * A regeneration *appends* to the list, so the newest result is the one the
+   * user is waiting for — the comparison must follow it, not stay pinned to
+   * the very first generation.
+   */
+  const successful = useMemo(
+    () => variations.filter((v) => !v.error && (v.b64 || v.url)),
+    [variations],
+  )
+
+  /** The selected result, falling back to the most recent one. */
+  const best = useMemo(() => {
+    if (successful.length === 0) return undefined
+    return successful.find((v) => v.id === selectedId) ?? successful[successful.length - 1]
+  }, [successful, selectedId])
+
   const generatedUrl = best ? (best.b64 ? `data:image/png;base64,${best.b64}` : best.url) : undefined
 
   const regenerate = async (styles: AiStyleId[]) => {
     setBusy(true)
-    await generate(styles, 1)
+    const ok = await generate(styles, 1)
     setBusy(false)
+    // Follow the result that just arrived.
+    if (ok) setSelectedId(null)
   }
 
   const downloadAll = async () => {
@@ -164,6 +185,7 @@ export default function ResultPage() {
 
           <p className="mt-3 text-center text-[11px] text-canvas-400">
             Drag the handle to wipe between your sketch and the generated artwork.
+            {successful.length > 1 && ' Pick any result below to compare it.'}
           </p>
         </Card>
 
@@ -245,7 +267,11 @@ export default function ResultPage() {
           )}
         </div>
         <div className="mt-4">
-          <VariationGallery variations={variations} />
+          <VariationGallery
+            variations={variations}
+            selectedId={best?.id ?? null}
+            onSelect={(v) => setSelectedId(v.id)}
+          />
         </div>
       </section>
 

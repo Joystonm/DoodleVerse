@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'framer-motion'
-import { AlertCircle, Download, Heart, RefreshCw, Sparkles } from 'lucide-react'
+import { AlertCircle, Download, Expand, Heart, RefreshCw, Sparkles } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import type { Variation } from '../state/StudioContext'
 import { downloadBlob, downloadUrl, base64ToBlob } from '../lib/minimax'
@@ -9,10 +9,16 @@ export function VariationGallery({
   variations,
   onRetry,
   retryLabel = 'Retry',
+  selectedId,
+  onSelect,
 }: {
   variations: Variation[]
   onRetry?: (variation: Variation) => void
   retryLabel?: string
+  /** The variation currently shown in the comparison view. */
+  selectedId?: string | null
+  /** When provided, clicking a result selects it instead of opening it. */
+  onSelect?: (variation: Variation) => void
 }) {
   const [lightbox, setLightbox] = useState<Variation | null>(null)
   const [favorite, setFavorite] = useState<string | null>(null)
@@ -60,13 +66,18 @@ export function VariationGallery({
         {variations.map((v, index) => {
           const src = srcOf(v)
           const failed = Boolean(v.error)
+          const selected = selectedId != null && selectedId === v.id
           return (
             <motion.div
               key={v.id}
               initial={{ opacity: 0, y: 16 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: Math.min(index * 0.07, 0.4), type: 'spring', stiffness: 260, damping: 26 }}
-              className="group overflow-hidden rounded-2xl border border-canvas-200 bg-white"
+              className={`group overflow-hidden rounded-2xl border bg-white transition-shadow ${
+                selected
+                  ? 'border-canvas-900 shadow-[0_10px_28px_-14px_rgba(30,26,21,0.55)] ring-2 ring-canvas-900/85'
+                  : 'border-canvas-200 hover:border-canvas-300'
+              }`}
             >
               <div className="relative aspect-square overflow-hidden bg-canvas-100">
                 {failed ? (
@@ -84,16 +95,40 @@ export function VariationGallery({
                 ) : src ? (
                   <>
                     {!loaded[v.id] && <div className="dv-shimmer absolute inset-0 bg-canvas-200" />}
-                    <img
-                      src={src}
-                      alt={`${v.styleName} interpretation`}
-                      onLoad={() => setLoaded((l) => ({ ...l, [v.id]: true }))}
-                      className={`h-full w-full object-cover transition-opacity duration-500 ${
-                        loaded[v.id] ? 'opacity-100' : 'opacity-0'
-                      }`}
-                    />
+                    <button
+                      type="button"
+                      onClick={() => (onSelect ? onSelect(v) : setLightbox(v))}
+                      className="absolute inset-0 block h-full w-full cursor-pointer"
+                      aria-label={
+                        onSelect
+                          ? `Compare the ${v.styleName} interpretation`
+                          : `View ${v.styleName} interpretation larger`
+                      }
+                    >
+                      <img
+                        src={src}
+                        alt={`${v.styleName} interpretation`}
+                        onLoad={() => setLoaded((l) => ({ ...l, [v.id]: true }))}
+                        className={`h-full w-full object-cover transition-opacity duration-500 ${
+                          loaded[v.id] ? 'opacity-100' : 'opacity-0'
+                        }`}
+                      />
+                    </button>
+
+                    {selected && (
+                      <span className="pointer-events-none absolute left-2.5 top-2.5 inline-flex items-center gap-1 rounded-full bg-canvas-900 px-2.5 py-1 text-[10px] font-semibold text-white shadow">
+                        <Sparkles size={10} />
+                        Comparing
+                      </span>
+                    )}
+
                     <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-transparent opacity-0 transition-opacity duration-200 group-hover:opacity-100" />
-                    <div className="absolute inset-x-0 bottom-0 flex items-center justify-between gap-2 p-2.5 opacity-0 transition-opacity duration-200 group-hover:opacity-100">
+                    {/*
+                      The action bar sits above the image button — otherwise the
+                      inset button underneath swallows every click and the
+                      controls never fire.
+                    */}
+                    <div className="absolute inset-x-0 bottom-0 z-10 flex items-center justify-between gap-2 p-2.5 opacity-0 transition-opacity duration-200 focus-within:opacity-100 group-hover:opacity-100">
                       <span className="rounded-full bg-black/50 px-2.5 py-1 text-[11px] font-medium text-white backdrop-blur">
                         {v.styleName}
                       </span>
@@ -102,6 +137,7 @@ export function VariationGallery({
                           type="button"
                           onClick={() => setFavorite(favorite === v.id ? null : v.id)}
                           title="Mark as favourite"
+                          aria-label="Mark as favourite"
                           className={`grid h-8 w-8 place-items-center rounded-lg backdrop-blur transition-colors ${
                             favorite === v.id
                               ? 'bg-ember-500 text-white'
@@ -114,18 +150,22 @@ export function VariationGallery({
                           type="button"
                           onClick={() => download(v)}
                           title="Download"
+                          aria-label="Download this interpretation"
                           className="grid h-8 w-8 place-items-center rounded-lg bg-black/45 text-white backdrop-blur transition-colors hover:bg-black/65"
                         >
                           <Download size={14} />
                         </button>
+                        <button
+                          type="button"
+                          onClick={() => setLightbox(v)}
+                          title="View larger"
+                          aria-label="View this interpretation larger"
+                          className="grid h-8 w-8 place-items-center rounded-lg bg-black/45 text-white backdrop-blur transition-colors hover:bg-black/65"
+                        >
+                          <Expand size={14} />
+                        </button>
                       </div>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => setLightbox(v)}
-                      className="absolute inset-0"
-                      aria-label={`View ${v.styleName} interpretation larger`}
-                    />
                   </>
                 ) : (
                   <div className="dv-shimmer h-full w-full bg-canvas-200" />
@@ -133,13 +173,24 @@ export function VariationGallery({
               </div>
               <div className="flex items-center justify-between px-3 py-2">
                 <span className="text-[11px] font-medium text-canvas-600">{v.styleName}</span>
-                <button
-                  type="button"
-                  onClick={() => download(v)}
-                  className="inline-flex items-center gap-1 text-[11px] font-medium text-canvas-500 transition-colors hover:text-canvas-900"
-                >
-                  <Download size={11} /> PNG
-                </button>
+                <div className="flex items-center gap-2">
+                  {onSelect && (
+                    <button
+                      type="button"
+                      onClick={() => onSelect(v)}
+                      className="text-[11px] font-medium text-canvas-500 transition-colors hover:text-canvas-900"
+                    >
+                      {selected ? 'Comparing' : 'Compare'}
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => download(v)}
+                    className="inline-flex items-center gap-1 text-[11px] font-medium text-canvas-500 transition-colors hover:text-canvas-900"
+                  >
+                    <Download size={11} /> PNG
+                  </button>
+                </div>
               </div>
             </motion.div>
           )
