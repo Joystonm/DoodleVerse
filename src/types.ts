@@ -208,3 +208,9 @@ export interface GenerationResult {
   provider: 'h3' | 'image01'
   prompt: string
 }
+
+/**
+ * The real steps of a generation, in order. The transform overlay shows this
+ * so the wait reflects what is actually happening rather than a guess.
+ */
+export type GenerationPhase = 'capture' | 'reference' | 'transform' | 'finish'

@@ -298,6 +298,50 @@ const inkPixels = () => evaluate(`(() => {
   return n
 })()`)
 
+/**
+ * Intercept every MiniMax call with a stub and record what was sent.
+ *
+ * This is installed before *any* button that can generate is clicked, so the
+ * test can never reach the real API — not even when the machine running it
+ * has a VITE_MINIMAX_API_KEY in .env.
+ */
+const installApiStub = () =>
+  evaluate(`(() => {
+    localStorage.setItem('doodlevelse.minimax.apiKey', 'test-key-123')
+    window.__reqs = []
+    const real = window.fetch.bind(window)
+    const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='
+    window.fetch = async (url, opts = {}) => {
+      const u = String(url)
+      if (u.includes('api.minimax.io')) {
+        const b = JSON.parse(opts.body)
+        window.__reqs.push({
+          url: u,
+          method: opts.method,
+          auth: opts.headers?.Authorization ?? null,
+          contentType: opts.headers?.['Content-Type'] ?? null,
+          model: b.model,
+          n: b.n,
+          response_format: b.response_format,
+          aspect_ratio: b.aspect_ratio,
+          area: b.area,
+          promptHead: (b.prompt || '').slice(0, 90),
+          promptHasArtDirection: /ART DIRECTION/i.test(b.prompt || ''),
+          promptHasSubjectFidelity: /SUBJECT FIDELITY/i.test(b.prompt || ''),
+          imageRefPrefix: b.images?.[0]?.image_url?.slice(0, 22) ?? null,
+          imageRefLength: b.images?.[0]?.image_url?.length ?? 0,
+          subjectReference: b.subject_reference ? b.subject_reference[0]?.type ?? null : null,
+        })
+        return new Response(
+          JSON.stringify({ request_id: 'req_test', data: [{ b64_json: PNG }, { b64_json: PNG }, { b64_json: PNG }] }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        )
+      }
+      return real(url, opts)
+    }
+    return true
+  })()`)
+
 await drawWave()
 const beforeSwitch = await strokeText()
 const inkBefore = await inkPixels()
@@ -394,7 +438,13 @@ if (roulette.count < 3) problems.push(`Style roulette produced ${roulette.count}
 
 /* ---- transform with no API key must fail gracefully ---- */
 console.log('--- magic transform without key ---')
-problems.length = 0
+// The stub goes in first: if this machine has VITE_MINIMAX_API_KEY in .env the
+// app has a key anyway, and the request must not reach the real API.
+await installApiStub()
+await evaluate(`(() => {
+  localStorage.removeItem('doodlevelse.minimax.apiKey')
+  return true
+})()`)
 await evaluate(`(() => {
   const b = [...document.querySelectorAll('button')].find(x => /Magic Transform/.test(x.textContent || ''))
   b?.click()
@@ -403,8 +453,17 @@ await evaluate(`(() => {
 await sleep(1500)
 const errText = await evaluate(`document.body.innerText`)
 const graceful = /API key required/i.test(errText)
-notes.push(`transform without key → graceful error: ${graceful}`)
-if (!graceful) problems.push('Magic Transform did not report a missing API key')
+const attempted = await evaluate(`(window.__reqs || []).length`)
+if (graceful) {
+  notes.push('transform without key → graceful error: true')
+} else if (attempted > 0) {
+  notes.push(
+    'transform without key → not exercised: an API key is configured in the environment',
+  )
+} else {
+  notes.push('transform without key → graceful error: false')
+  problems.push('Magic Transform did not report a missing API key')
+}
 for (const p of problems) console.log(`  !! ${p}`)
 
 /* ---- save to gallery (IndexedDB round trip) ---- */
@@ -456,41 +515,7 @@ else {
 console.log('--- minimax request shape ---')
 await goto('/studio')
 await sleep(900)
-await evaluate(`(() => {
-  localStorage.setItem('doodlevelse.minimax.apiKey', 'test-key-123')
-  window.__reqs = []
-  const real = window.fetch.bind(window)
-  const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='
-  window.fetch = async (url, opts = {}) => {
-    const u = String(url)
-    if (u.includes('api.minimax.io')) {
-      const b = JSON.parse(opts.body)
-      window.__reqs.push({
-        url: u,
-        method: opts.method,
-        auth: opts.headers?.Authorization ?? null,
-        contentType: opts.headers?.['Content-Type'] ?? null,
-        model: b.model,
-        n: b.n,
-        response_format: b.response_format,
-        aspect_ratio: b.aspect_ratio,
-        area: b.area,
-        promptHead: (b.prompt || '').slice(0, 90),
-        promptHasArtDirection: /ART DIRECTION/i.test(b.prompt || ''),
-        promptHasSubjectFidelity: /SUBJECT FIDELITY/i.test(b.prompt || ''),
-        imageRefPrefix: b.images?.[0]?.image_url?.slice(0, 22) ?? null,
-        imageRefLength: b.images?.[0]?.image_url?.length ?? 0,
-        subjectReference: b.subject_reference ? b.subject_reference[0]?.type ?? null : null,
-      })
-      return new Response(
-        JSON.stringify({ request_id: 'req_test', data: [{ b64_json: PNG }, { b64_json: PNG }, { b64_json: PNG }] }),
-        { status: 200, headers: { 'Content-Type': 'application/json' } },
-      )
-    }
-    return real(url, opts)
-  }
-  return true
-})()`)
+await installApiStub()
 
 await drawWave()
 await evaluate(`(() => {
@@ -611,6 +636,9 @@ notes.push(`strokes restored after reload: ${restoredStrokes}`)
 if (Number(restoredStrokes) < 1) problems.push('The drawing was not restored after a reload')
 
 /* the settings sheet opens from the error banner's "Add API key" */
+// Stub first — the environment may hold a real key, and this click must not
+// reach the network.
+await installApiStub()
 await evaluate(`(() => {
   localStorage.removeItem('doodlevelse.minimax.apiKey')
   return true

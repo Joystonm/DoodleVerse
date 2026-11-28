@@ -61,6 +61,7 @@ export default function StudioPage() {
     generating,
     generationProgress,
     generationLabel,
+    generationPhase,
     generationError,
     generate,
     saveToGallery,
@@ -418,6 +419,7 @@ export default function StudioPage() {
         open={generating}
         progress={generationProgress}
         label={generationLabel}
+        phase={generationPhase}
         previewUrl={previewUrl}
       />
 

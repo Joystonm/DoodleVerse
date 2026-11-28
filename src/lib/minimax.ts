@@ -54,9 +54,11 @@ function localKey(): string {
 }
 
 export function getApiKey(): string {
-  const fromEnv = env().VITE_MINIMAX_API_KEY?.trim()
-  if (fromEnv) return fromEnv
-  return localKey().trim()
+  // A key entered at runtime (Settings) wins over the one baked into the
+  // build — otherwise the Settings sheet would appear to do nothing.
+  const fromLocal = localKey().trim()
+  if (fromLocal) return fromLocal
+  return env().VITE_MINIMAX_API_KEY?.trim() ?? ''
 }
 
 export function setApiKey(key: string): void {

@@ -16,7 +16,7 @@ import {
   useState,
   type ReactNode,
 } from 'react'
-import type { AiStyleId, CanvasTheme, Challenge, Stroke, ThemeId, ToolId } from '../types'
+import type { AiStyleId, CanvasTheme, Challenge, GenerationPhase, Stroke, ThemeId, ToolId } from '../types'
 import { defaultOptions, getTheme } from '../data/canvasThemes'
 import { AI_STYLES, buildTransformPrompt, getStyle } from '../data/aiStyles'
 import { clampSize } from '../lib/brushes'
@@ -110,6 +110,8 @@ interface StudioValue {
   generating: boolean
   generationLabel: string
   generationProgress: number
+  /** Which real step of the generation is running. */
+  generationPhase: GenerationPhase
   generationError: { title: string; detail: string; retryable: boolean; needsKey?: boolean } | null
   /** Returns true when at least one usable image was produced. */
   generate: (styleIds: AiStyleId[], countPerStyle?: number) => Promise<boolean>
@@ -209,6 +211,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
   const [generating, setGenerating] = useState(false)
   const [generationLabel, setGenerationLabel] = useState('')
   const [generationProgress, setGenerationProgress] = useState(0)
+  const [generationPhase, setGenerationPhase] = useState<GenerationPhase>('capture')
   const [generationError, setGenerationError] = useState<StudioValue['generationError']>(null)
 
   const [activeChallenge, setActiveChallenge] = useState<ActiveChallenge | null>(null)
@@ -330,6 +333,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
 
       setGenerating(true)
       setGenerationError(null)
+      setGenerationPhase('capture')
 
       const model = getModel()
       const provider: Provider = modelIsLegacy(model) ? 'image01' : 'h3'
@@ -337,6 +341,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
 
       // Build the reference image once and reuse it for every request.
       const drawing = renderDrawingCanvas(strokes, EXPORT_WIDTH, EXPORT_HEIGHT)
+      setGenerationPhase('reference')
       const reference = buildReferenceImage(drawing, theme, themeOptions, referenceMode)
 
       const total = styleIds.length
@@ -349,6 +354,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
           const style = getStyle(id)
           setGenerationLabel(style.name)
           setGenerationProgress(completed / total)
+          setGenerationPhase('transform')
 
           const prompt = buildTransformPrompt(style, { themeName: theme.name })
           const result = await generateImages({
@@ -381,6 +387,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
           setGenerationProgress(completed / total)
           // The updater must stay pure — React Strict Mode invokes it twice.
           setVariations((v) => [...v, ...items])
+          if (completed >= total) setGenerationPhase('finish')
         }
 
         updateProgress((p) => {
@@ -581,6 +588,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
     generating,
     generationLabel,
     generationProgress,
+    generationPhase,
     generationError,
     generate,
     clearVariations,

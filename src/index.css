@@ -20,6 +20,7 @@
   --color-canvas-700: #4e473d;
   --color-canvas-800: #332e26;
   --color-canvas-900: #1e1a15;
+  --color-canvas-950: #14110d;
 
   /* Terracotta — the primary brand accent. */
   --color-ember-50: #fef6f2;
@@ -173,42 +174,35 @@
 /* ------------------------------------------------------------------ */
 /* Keyframes for the magic transform                                    */
 /* ------------------------------------------------------------------ */
-@keyframes dv-sweep {
-  0% {
-    transform: translateX(-120%) skewX(-18deg);
-  }
-  100% {
-    transform: translateX(320%) skewX(-18deg);
-  }
-}
-
 @keyframes dv-spin-slow {
   to {
     transform: rotate(360deg);
   }
 }
 
-@keyframes dv-float {
-  0%,
-  100% {
-    transform: translateY(0);
+/* The transform overlay's progress hairline — the request duration is
+   unknown, so the bar sweeps instead of claiming a percentage. */
+@keyframes dv-indeterminate {
+  0% {
+    transform: translateX(-110%);
   }
-  50% {
-    transform: translateY(-6px);
+  100% {
+    transform: translateX(330%);
   }
 }
 
-@keyframes dv-pulse-ring {
+/* The ring around the stage the app is working on. */
+@keyframes dv-pulse {
   0% {
-    transform: scale(0.85);
-    opacity: 0.55;
+    transform: scale(0.8);
+    opacity: 0.7;
   }
   70% {
-    transform: scale(1.25);
+    transform: scale(1.9);
     opacity: 0;
   }
   100% {
-    transform: scale(1.25);
+    transform: scale(1.9);
     opacity: 0;
   }
 }
@@ -222,31 +216,16 @@
   }
 }
 
-.dv-sweep::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    90deg,
-    transparent 0%,
-    rgba(255, 255, 255, 0.75) 45%,
-    rgba(255, 255, 255, 0.95) 50%,
-    rgba(255, 255, 255, 0.75) 55%,
-    transparent 100%
-  );
-  animation: dv-sweep 1.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
-}
-
 .dv-spin-slow {
   animation: dv-spin-slow 3.2s linear infinite;
 }
 
-.dv-float {
-  animation: dv-float 3s ease-in-out infinite;
+.dv-indeterminate {
+  animation: dv-indeterminate 1.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
 }
 
-.dv-ring {
-  animation: dv-pulse-ring 2s cubic-bezier(0.2, 0.6, 0.3, 1) infinite;
+.dv-pulse {
+  animation: dv-pulse 2s cubic-bezier(0.2, 0.6, 0.3, 1) infinite;
 }
 
 .dv-shimmer {
@@ -261,10 +240,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .dv-sweep::after,
   .dv-spin-slow,
-  .dv-float,
-  .dv-ring,
+  .dv-indeterminate,
+  .dv-pulse,
   .dv-shimmer {
     animation: none !important;
   }

@@ -141,8 +141,10 @@ into a cyberpunk neon poster.
 
 ### Magic Transform
 
-A full-screen interstitial with pulsing rings, a sweep shimmer, staged progress and a live preview of your
-drawing, then a reveal of the generated artwork.
+A full-screen interstitial with a solid, high-contrast card: the style being applied, the four real steps of
+the request (capturing the drawing → preparing the reference → MiniMax rendering → finishing the artwork), a
+running timer and an indeterminate progress hairline. The steps come from the actual work being done, not from
+a timer, and the card shows a live thumbnail of your drawing.
 
 ### Gallery
 
@@ -200,6 +202,9 @@ src/
   hooks/          useGallery.ts
 .smoke/
   cdp.mjs         Headless smoke test (see below)
+  shot.mjs        Screenshot helper
+  overflow.mjs    Layout overflow report
+  pixel.mjs       PNG pixel sampler
 ```
 
 ---
@@ -230,13 +235,18 @@ Two smaller helpers sit alongside it, both dependency-free:
 node .smoke/shot.mjs /studio 1440 900 studio          # screenshot a route
 node .smoke/shot.mjs /studio 390 844 mobile full       # …at phone width, full page
 node .smoke/overflow.mjs /studio 390 844               # report horizontal overflow
+node .smoke/pixel.mjs .smoke/studio.png 700,20         # sample a pixel's hex colour
 ```
 
 `shot.mjs` takes `<path> [width] [height] [outName] [full] [script] [drag]` — the optional
 `script` runs in the page before the capture (useful for opening a menu) and `drag` draws a
 squiggle on the canvas so a screenshot shows real ink. `overflow.mjs` lists every element wider
 than the viewport, which is how the studio's mobile layout was traced to the one element that
-was setting the column width.
+was setting the column width. `pixel.mjs` decodes a captured PNG and prints the colour of given
+points, which is how the transform overlay's scrim was measured instead of eyeballed.
+
+The smoke test intercepts every MiniMax call with a stub, so it never spends money — including
+when the machine it runs on has a key in `.env`.
 
 ---
 

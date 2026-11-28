@@ -34,6 +34,7 @@ export default function ResultPage() {
     generating,
     generationProgress,
     generationLabel,
+    generationPhase,
     generationError,
     saveToGallery,
     clearVariations,
@@ -281,7 +282,13 @@ export default function ResultPage() {
         </Card>
       </section>
 
-      <TransformOverlay open={generating} progress={generationProgress} label={generationLabel} />
+      <TransformOverlay
+        open={generating}
+        progress={generationProgress}
+        label={generationLabel}
+        phase={generationPhase}
+        title="Regenerating"
+      />
     </div>
   )
 }
