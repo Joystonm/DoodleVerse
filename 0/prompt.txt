@@ -1,0 +1,7 @@
+<task-notification>
+<task-id>b0m295eo7</task-id>
+<tool-use-id>call_0416aa7c07fa4f36ba219155</tool-use-id>
+<output-file>C:\Users\User\AppData\Local\Temp\claude\F--DoodleVerse\773b699a-9baa-4195-824f-2a41879bb9d3\tasks\b0m295eo7.output</output-file>
+<status>failed</status>
+<summary>Background command "Start a dev server on port 5180" failed with exit code 4</summary>
+</task-notification>
