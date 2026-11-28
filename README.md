@@ -174,8 +174,18 @@ Create the store from the Vercel Marketplace (Upstash), or at
 usual: `api/usage.ts` is picked up as a serverless function automatically, and `vercel.json` keeps the SPA
 rewrite from swallowing the `/api` route.
 
+Add them to **Production**. Preview deployments have their own environment, so a preview only sees them
+if you add them there too. Environment variables reach a deployment only when it is redeployed — changing
+one does not change the site that is already live.
+
 Without `KV_REST_API_URL` and `KV_REST_API_TOKEN` the endpoint answers `503` and **no generation is
 possible** — the site fails closed rather than open, so a missing variable cannot quietly cost you money.
+
+> `api/usage.ts` is deliberately a single file that imports nothing. The package is `"type": "module"`, so
+> the platform runs the function as ESM, where a relative import has to name its extension. A helper file
+> that never makes it into the deployment does not fail the build — it fails when the function is *called*,
+> and the visitor sees a bare `500` instead of an answer. The limit logic the dev server needs lives in the
+> same file for that reason.
 
 ### Locally
 
@@ -297,8 +307,8 @@ src/
   state/          StudioContext.tsx — drawing, brush, theme, style, variations
   hooks/          useGallery.ts
 api/
-  usage.ts        The Vercel function behind /api/usage
-  _usage-core.ts  The shared limit logic (also used by the dev server)
+  usage.ts        The Vercel function behind /api/usage, and the shared limit
+                  logic the dev server uses (one file on purpose — see below)
 .smoke/
   cdp.mjs         Headless smoke test (see below)
   result-check.mjs  Focused regression check for the /result comparison
@@ -306,6 +316,7 @@ api/
   header-check.mjs   Checks the top-bar navigation and the settings sheet
   limit-check.mjs    Checks the daily generation limit
   limit-ui-check.mjs Checks that the limit reaches the studio and result pages
+  function-check.mjs Checks the /api/usage function the way the platform runs it
   key-check.mjs      Checks that a published site never asks for an API key
   vite-nokey.config.ts  A dev server with no API key, for the check above
   shot.mjs        Screenshot helper
@@ -391,6 +402,16 @@ once before and once after `limit-check.mjs` to cover both states.
 
 ```bash
 node .smoke/limit-ui-check.mjs
+```
+
+`.smoke/function-check.mjs` covers the function itself rather than the interface. It bundles `api/usage.ts`
+the way the platform runs it, checks that the file imports nothing at all, and then calls the handler: with
+no store configured it has to answer `503` and name the missing variables, with a store that cannot be
+reached it has to answer `502`, and with a request it cannot read it still has to answer with JSON rather
+than throwing. It also checks the counting, the per-address separation, and the UTC day.
+
+```bash
+node .smoke/function-check.mjs
 ```
 
 `.smoke/key-check.mjs` checks that a published site never asks its visitors for an API key. It works out

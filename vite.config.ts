@@ -1,7 +1,7 @@
 import { defineConfig, loadEnv, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
-import { createMemoryStore, handleUsage } from './api/_usage-core'
+import { createMemoryStore, handleUsage } from './api/usage'
 
 /**
  * Serves /api/usage while developing, against an in-memory counter.
