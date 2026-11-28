@@ -1,0 +1,431 @@
+# Build DoodleVerse – A Creative AI Drawing Game
+
+Act as a senior frontend engineer, creative application designer, AI integration engineer, and game developer.
+
+Build a fully functional, visually polished AI drawing game called DoodleVerse.
+
+## 1. Core Experience
+
+Users open the application, select a canvas theme, draw anything they want, choose an AI transformation style, and use MiniMax to turn their drawing into a beautiful generated image.
+
+The experience:
+
+1. Choose a canvas environment.
+2. Draw using different brushes and tools.
+3. Select an AI art style.
+4. Generate the artwork using MiniMax.
+5. View the original and transformed artwork.
+6. Generate variations or experiment with another style.
+7. Save the creation to the local gallery.
+
+This is a creative game, not a generic AI image generator.
+
+## 2. Technical Requirements – Frontend Only
+
+Use:
+
+- React
+- TypeScript
+- Vite
+- Tailwind CSS
+- HTML Canvas API
+- Framer Motion
+- Lucide React
+- MiniMax Image Generation API
+
+STRICT REQUIREMENTS:
+
+- No backend.
+- No Express.
+- No Node.js server.
+- No Supabase.
+- No Firebase.
+- No external database.
+- No server-side processing.
+
+Everything must run inside the browser.
+
+Use Vite environment variables for MiniMax configuration.
+
+Use IndexedDB or LocalStorage for local artwork persistence.
+
+Do not create unnecessary backend architecture.
+
+Important: MiniMax API requests must follow its current official API documentation. If browser-origin requests are supported, use them directly. If CORS or credential restrictions prevent direct requests, explain the limitation instead of secretly introducing a backend.
+
+Never commit API keys to GitHub.
+
+## 3. Canvas Environment Selection
+
+This is a signature feature.
+
+Before entering the drawing studio, users can choose their drawing environment.
+
+Build a beautiful canvas theme selection screen with visual previews.
+
+Create these canvas environments:
+
+### A. Vintage Parchment
+- Aged cream paper.
+- Brown and sepia tones.
+- Antique paper texture.
+- Ink and pencil brushes.
+- Subtle aged edges.
+
+### B. Cartoon World
+- Colorful sketchbook.
+- Playful background.
+- Bright color palette.
+- Rounded brush strokes.
+- Fun drawing atmosphere.
+
+### C. Watercolor Studio
+- Watercolor paper texture.
+- Soft pastel background.
+- Watercolor-style brush simulation.
+- Soft edges and opacity.
+
+### D. Old Newspaper
+- Vintage newsprint texture.
+- Slightly yellowed paper.
+- Black ink and charcoal brushes.
+- Newspaper-inspired visual appearance.
+
+### E. Pixel Art
+- Pixel grid background.
+- Pixel-perfect drawing.
+- Square brushes.
+- Configurable pixel sizes.
+- Pixel-art color palette.
+
+### F. Blueprint
+- Engineering blueprint background.
+- Blue grid lines.
+- White drawing strokes.
+- Technical sketching atmosphere.
+
+### G. Futuristic Digital Canvas
+- Modern digital drawing surface.
+- Subtle neon grid.
+- Glowing brush options.
+- Dark and light variations.
+
+### H. Chalkboard
+- Dark chalkboard background.
+- Chalk-like brushes.
+- White, yellow, pink, and green colors.
+- Chalk texture simulation.
+
+### I. Comic Book Canvas
+- Comic-inspired paper.
+- Halftone texture.
+- Bold ink brushes.
+- Comic color palette.
+
+### J. Minimal Whiteboard
+- Clean white surface.
+- Light grid option.
+- Minimal distractions.
+- Standard drawing tools.
+
+Each environment must look and feel different.
+
+IMPORTANT:
+These are actual drawing canvas themes, not just cards with different background colors.
+
+Use real textures or create CSS/canvas-generated textures. The canvas must retain the selected theme during drawing and when exporting the artwork.
+
+Allow users to switch themes without losing their drawing. Handle background and drawing layers separately.
+
+## 4. Drawing Studio
+
+Create a professional drawing workspace.
+
+Tools:
+- Pencil.
+- Pen.
+- Marker.
+- Brush.
+- Spray brush.
+- Watercolor brush simulation.
+- Chalk brush simulation.
+- Pixel brush.
+- Eraser.
+- Line tool.
+- Rectangle.
+- Circle.
+- Undo.
+- Redo.
+- Clear canvas.
+
+Customization:
+- Brush size.
+- Opacity.
+- Brush color.
+- Color palette.
+- Custom color picker.
+- Background selection.
+
+Support mouse, touchscreen, and stylus using Pointer Events.
+
+Implement proper drawing history so undo and redo actually work.
+
+The canvas should be responsive and preserve its drawing when resized.
+
+Separate drawing content from the canvas background so AI input can be exported without accidentally losing the subject.
+
+## 5. AI Transformation Styles
+
+Users can choose how MiniMax should transform their drawings.
+
+Create a visual style gallery with preview cards.
+
+Styles:
+
+1. 3D Cartoon
+2. Anime
+3. Fantasy Illustration
+4. Watercolor Painting
+5. Oil Painting
+6. Cyberpunk
+7. Pixel Art
+8. Realistic Photography
+9. Comic Book
+10. Clay Animation
+11. Paper Cut Art
+12. Low Poly
+13. Vintage Illustration
+14. Pencil Sketch
+15. Storybook Illustration
+16. Retro 80s
+17. Gothic Art
+18. Isometric Game Art
+19. Dreamlike Surrealism
+20. Cinematic Concept Art
+
+The canvas theme and AI output style must be independent.
+
+Example:
+A user can draw on vintage parchment but transform the drawing into a futuristic 3D character.
+
+## 6. MiniMax Image Generation
+
+Use MiniMax for the actual image generation.
+
+Read the official documentation before implementation.
+
+Requirements:
+
+- Send the user's actual drawing as an image reference.
+- Include the selected AI style.
+- Preserve the subject's original composition and recognizable features.
+- Generate high-quality images.
+- Support multiple variations where the API allows.
+- Show loading and generation progress.
+- Handle failed requests.
+- Add retry functionality.
+- Display generated artwork.
+- Allow users to download results.
+
+Use detailed style-specific prompts.
+
+Example:
+
+"Transform the provided sketch into a beautiful vintage storybook illustration. Preserve the original subject, silhouette, proportions, pose, and recognizable details. Use traditional illustration techniques, warm aged paper tones, intricate ink detailing, and delicate watercolor shading."
+
+Do not simply send a text prompt describing the drawing. Use actual image-reference conditioning where supported.
+
+Do not fake image generation.
+
+## 7. Magic Transform
+
+Create a prominent button called MAGIC TRANSFORM.
+
+When clicked:
+
+1. Capture the current drawing.
+2. Prepare the image reference.
+3. Apply the selected style instructions.
+4. Call MiniMax.
+5. Show an animated transformation screen.
+6. Reveal the generated artwork.
+
+Create a satisfying reveal animation.
+
+## 8. Multiple Interpretations
+
+Allow users to generate three variations of the same drawing.
+
+Show them in a comparison gallery.
+
+Users can:
+- Select their favorite.
+- Generate additional variations.
+- Change the AI style.
+- Download individual images.
+- Compare the original drawing with generated results.
+
+Do not send unnecessary duplicate requests.
+
+## 9. Drawing Challenges
+
+Add a game mode.
+
+Daily challenges:
+- Draw a dragon.
+- Draw a futuristic vehicle.
+- Draw a fantasy creature.
+- Draw your dream house.
+- Draw an imaginary planet.
+- Draw an alien.
+- Draw a robot.
+
+Include:
+- Random challenge generation from a local prompt collection.
+- Countdown timer.
+- Difficulty levels.
+- Score tracking.
+- Daily streaks.
+- Achievements.
+
+Keep game progress locally.
+
+## 10. Style Roulette
+
+Create a feature where the user clicks STYLE ROULETTE.
+
+The application randomly chooses three available AI styles.
+
+The user can generate three different interpretations of the same sketch.
+
+Make this experience fun and visually engaging.
+
+## 11. Gallery
+
+Build a personal artwork gallery.
+
+Store locally:
+- Original drawing.
+- Generated artwork.
+- Canvas theme.
+- AI transformation style.
+- Date.
+- Challenge information.
+
+Allow users to:
+- View artwork.
+- Download artwork.
+- Delete artwork.
+- Recreate with another style.
+- Compare original and transformed versions.
+
+Use IndexedDB for large image data.
+
+## 12. UI Design
+
+Design a premium creative application.
+
+Inspiration:
+- Apple.
+- Figma.
+- Linear.
+- Professional illustration software.
+
+Default visual direction:
+- Light interface.
+- Warm neutral surfaces.
+- Beautiful typography.
+- Clean spacing.
+- Minimal borders.
+- Smooth transitions.
+- High-quality canvas previews.
+
+The canvas environment should influence the drawing workspace, but the application navigation and main interface should remain consistent.
+
+Avoid:
+- Generic AI dashboard design.
+- Excessive gradients.
+- Childish UI.
+- Unnecessary glass effects.
+- Clutter.
+- Fake controls.
+- Placeholder functionality.
+
+## 13. Application Pages
+
+HOME
+- Hero section.
+- Start drawing.
+- Canvas theme selection.
+- Daily challenge.
+- Recent creations.
+
+CANVAS SELECTOR
+- Ten canvas environments.
+- Large visual previews.
+- Theme descriptions.
+- Select canvas button.
+
+DRAWING STUDIO
+- Main canvas.
+- Drawing tools.
+- Brush settings.
+- Color palette.
+- AI style selector.
+- Magic Transform.
+
+AI RESULT
+- Original vs generated comparison.
+- Three variations.
+- Download.
+- Regenerate.
+- Change style.
+
+CHALLENGES
+- Daily drawing prompts.
+- Difficulty.
+- Timer.
+- Achievements.
+
+MY GALLERY
+- Saved artwork.
+- Filters.
+- View and download.
+- Recreate.
+
+## 14. Important Implementation Details
+
+- Keep canvas theme and drawing layers separate.
+- Preserve original drawing data.
+- Support transparent exports when appropriate.
+- Export images in PNG format.
+- Persist user creations locally.
+- Use proper responsive canvas sizing.
+- Avoid unnecessary rerenders during drawing.
+- Support mobile and desktop.
+- Handle API errors gracefully.
+- Keep API integration modular.
+- Provide .env.example and setup instructions.
+
+## 15. Final Quality Requirements
+
+Do not build a static prototype.
+
+Every visible control must work.
+
+Prioritize:
+
+1. Different canvas environments.
+2. Functional drawing tools.
+3. Actual MiniMax image transformation.
+4. AI style gallery.
+5. Transformation reveal.
+6. Multiple variations.
+7. Local gallery.
+8. Daily challenges.
+
+Build and test each feature.
+
+The final application should feel like a creative playground where users can draw on completely different artistic surfaces and watch MiniMax turn their ideas into incredible artwork.
+
+Do not stop after creating the landing page. Complete the actual drawing and generation workflow. . refer : https://platform.minimax.io/docs/pricing/overview
