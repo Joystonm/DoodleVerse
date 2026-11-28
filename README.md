@@ -52,8 +52,10 @@ VITE_MINIMAX_N=3
 
 ### You can also paste the key at runtime
 
-If you would rather not put the key in `.env`, open **Settings** in the header and enter it there. It is
-stored in `localStorage` under `doodlevelse.minimax.apiKey` and takes priority over the environment variable.
+If you would rather not put the key in `.env`, try to transform a drawing without one: the studio
+raises an **API key required** banner with an **Add API key** button that opens the settings sheet.
+Enter the key there and it is stored in `localStorage` under `doodlevelse.minimax.apiKey`, which
+takes priority over the environment variable.
 
 ### A note on the key
 
@@ -204,6 +206,7 @@ src/
   cdp.mjs         Headless smoke test (see below)
   result-check.mjs  Focused regression check for the /result comparison
   persist-check.mjs Isolation check for the IndexedDB session restore
+  header-check.mjs   Checks the top-bar navigation and the settings sheet
   shot.mjs        Screenshot helper
   overflow.mjs    Layout overflow report
   pixel.mjs       PNG pixel sampler
@@ -258,6 +261,15 @@ fine, the probe inside the long run is what stalls.
 
 ```bash
 node .smoke/persist-check.mjs
+```
+
+`.smoke/header-check.mjs` covers the top bar: that it carries the navigation it is supposed to
+carry and nothing else, that the settings sheet — the only place the MiniMax key can be typed —
+still opens through the `dv:settings` event the "Add API key" button dispatches, and that the pages
+the home page links to still render.
+
+```bash
+node .smoke/header-check.mjs
 ```
 
 Two smaller helpers sit alongside it, both dependency-free:

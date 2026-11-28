@@ -1,15 +1,20 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { Link, NavLink, useLocation } from 'react-router-dom'
-import { GalleryVerticalEnd, Images, LayoutGrid, Settings, Sparkles, Trophy } from 'lucide-react'
+import { GalleryVerticalEnd, LayoutGrid, Sparkles } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useStudio } from '../state/StudioContext'
 import { SettingsSheet } from './SettingsSheet'
 
+/**
+ * The header navigation.
+ *
+ * Challenges, Gallery and Settings are not listed here — the gallery and the
+ * challenges are reached from the home page, and the settings sheet opens from
+ * the "Add API key" button on the generation error.
+ */
 const NAV = [
   { to: '/', label: 'Home', icon: Sparkles, end: true },
   { to: '/canvas', label: 'Canvases', icon: LayoutGrid, end: false },
-  { to: '/challenges', label: 'Challenges', icon: Trophy, end: false },
-  { to: '/gallery', label: 'Gallery', icon: Images, end: false },
 ]
 
 export function Logo({ compact = false }: { compact?: boolean }) {
@@ -75,15 +80,6 @@ export function Layout({ children }: { children: ReactNode }) {
               </NavLink>
             ))}
           </nav>
-
-          <button
-            type="button"
-            onClick={() => setSettingsOpen(true)}
-            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-canvas-200 bg-white px-3 text-[13px] font-medium text-canvas-700 transition-colors hover:border-canvas-300 hover:text-canvas-900"
-          >
-            <Settings size={14} strokeWidth={2.2} />
-            <span className="hidden sm:inline">Settings</span>
-          </button>
         </div>
 
         {/* Mobile nav */}
