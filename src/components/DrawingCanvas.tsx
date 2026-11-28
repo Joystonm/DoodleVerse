@@ -10,7 +10,7 @@ const SHAPE_TOOLS: ToolId[] = ['line', 'rect', 'circle']
  *
  * Two stacked canvases: the theme texture on the bottom, the user's ink on
  * top. They stay separate so the artwork can be exported with its surface,
- * exported transparently, or the ink alone can be sent to MiniMax.
+ * exported transparently, or the ink alone can be sent to the image API.
  */
 export function DrawingCanvas({ className = '' }: { className?: string }) {
   const { strokes, brush, theme, themeOptions, commitStroke } = useStudio()

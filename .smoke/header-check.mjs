@@ -3,7 +3,7 @@
 //
 //   · the three are gone from the top bar (desktop and mobile);
 //   · Home and Canvases are still there;
-//   · the settings sheet — the only place the MiniMax key can be entered —
+//   · the settings sheet — the only place the API key can be entered —
 //     is still reachable through the 'dv:settings' event that the "Add API
 //     key" button on the generation error dispatches;
 //   · /challenges and /gallery still render, because the home page links to

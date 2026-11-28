@@ -2,7 +2,7 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { AlertCircle, Download, Expand, Heart, RefreshCw, Sparkles } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import type { Variation } from '../state/StudioContext'
-import { downloadBlob, downloadUrl, base64ToBlob } from '../lib/minimax'
+import { downloadBlob, downloadUrl, base64ToBlob } from '../lib/imageApi'
 import { Button } from './ui'
 
 export function VariationGallery({

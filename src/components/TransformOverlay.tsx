@@ -6,7 +6,7 @@ import type { GenerationPhase } from '../types'
 const STAGES = [
   'Capturing your drawing',
   'Preparing the image reference',
-  'MiniMax is transforming it',
+  'AI is transforming it',
   'Finishing the artwork',
 ] as const
 
@@ -62,7 +62,7 @@ export function TransformOverlay({
     : Math.min(STAGES.length - 1, Math.floor(progress * STAGES.length))
 
   const pct = Math.max(0, Math.min(100, Math.round(progress * 100)))
-  // While MiniMax is working the duration is unknown, so the bar sweeps
+  // While the image API is working the duration is unknown, so the bar sweeps
   // rather than pretending to know a percentage.
   const indeterminate = phase ? phase !== 'finish' : pct === 0
   const settled = phase ? phase === 'finish' : pct >= 100
@@ -198,7 +198,6 @@ export function TransformOverlay({
                 </span>
                 <span className="flex items-center gap-1.5 text-[11px] text-canvas-400">
                   <span className="inline-block h-1.5 w-1.5 rounded-full bg-jade-500" />
-                  Powered by MiniMax
                 </span>
               </div>
             </div>

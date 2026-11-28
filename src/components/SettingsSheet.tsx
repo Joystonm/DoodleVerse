@@ -9,7 +9,7 @@ import {
   hasApiKey,
   modelLabel,
   setApiKey,
-} from '../lib/minimax'
+} from '../lib/imageApi'
 import { loadProgress, resetProgress } from '../lib/challengeEngine'
 
 export function SettingsSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
@@ -39,7 +39,7 @@ export function SettingsSheet({ open, onClose }: { open: boolean; onClose: () =>
     <Modal open={open} onClose={onClose} title="Settings">
       <div className="space-y-6">
         <section>
-          <SectionLabel>MiniMax API key</SectionLabel>
+          <SectionLabel>API key</SectionLabel>
           <div className="mt-3 space-y-3">
             <div className="flex items-center gap-2">
               <div className="relative flex-1">
@@ -79,11 +79,11 @@ export function SettingsSheet({ open, onClose }: { open: boolean; onClose: () =>
                 {configured ? (
                   <>
                     A key is configured. It is stored in this browser only and never leaves your device except
-                    in requests to MiniMax.
+                    in requests to the image API.
                   </>
                 ) : (
                   <>
-                    No key configured. Add one above, or set <code className="font-mono">VITE_MINIMAX_API_KEY</code>{' '}
+                    No key configured. Add one above, or set <code className="font-mono">VITE_IMAGE_API_KEY</code>{' '}
                     in a <code className="font-mono">.env</code> file and restart the dev server. Get a key at{' '}
                     <a
                       href="https://platform.minimax.io"
@@ -91,7 +91,7 @@ export function SettingsSheet({ open, onClose }: { open: boolean; onClose: () =>
                       rel="noreferrer"
                       className="underline underline-offset-2"
                     >
-                      platform.minimax.io
+                      Open the provider console
                     </a>
                     .
                   </>

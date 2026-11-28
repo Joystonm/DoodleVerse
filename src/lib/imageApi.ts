@@ -1,13 +1,13 @@
 /**
- * MiniMax image generation client.
+ * Image generation client.
  *
- * Runs entirely in the browser. MiniMax's API host sends
+ * Runs entirely in the browser. The API host sends
  * `Access-Control-Allow-Origin: *` and allows the `Authorization` header on
  * preflight, so these calls work directly from the browser with no proxy and
  * no backend of any kind.
  *
  * Two code paths are supported:
- *   'h3'      → POST /v1/images/edits       (MiniMax-H3-Image, image reference)
+ *   'h3'      → POST /v1/images/edits       (H3 image model, image reference)
  *   'image01' → POST /v1/image_generation   (image-01, subject_reference)
  *
  * Both accept a Base64 data-URI as the reference image, so the drawing never
@@ -23,18 +23,18 @@ export const DEFAULT_MODEL = 'MiniMax-H3-Image'
 export const DEFAULT_AREA = '2K'
 
 /** LocalStorage key for a user-supplied key (overrides the env var). */
-export const API_KEY_STORAGE_KEY = 'doodlevelse.minimax.apiKey'
+export const API_KEY_STORAGE_KEY = 'doodlevelse.imageApi.apiKey'
 
 /* ------------------------------------------------------------------ */
 /* Configuration                                                       */
 /* ------------------------------------------------------------------ */
 
 interface RawEnv {
-  VITE_MINIMAX_API_KEY?: string
-  VITE_MINIMAX_BASE_URL?: string
-  VITE_MINIMAX_IMAGE_MODEL?: string
-  VITE_MINIMAX_AREA?: string
-  VITE_MINIMAX_N?: string
+  VITE_IMAGE_API_KEY?: string
+  VITE_IMAGE_BASE_URL?: string
+  VITE_IMAGE_MODEL?: string
+  VITE_IMAGE_AREA?: string
+  VITE_IMAGE_N?: string
 }
 
 function env(): RawEnv {
@@ -58,7 +58,7 @@ export function getApiKey(): string {
   // build — otherwise the Settings sheet would appear to do nothing.
   const fromLocal = localKey().trim()
   if (fromLocal) return fromLocal
-  return env().VITE_MINIMAX_API_KEY?.trim() ?? ''
+  return env().VITE_IMAGE_API_KEY?.trim() ?? ''
 }
 
 export function setApiKey(key: string): void {
@@ -75,22 +75,22 @@ export function hasApiKey(): boolean {
 }
 
 export function getBaseUrl(): string {
-  const base = env().VITE_MINIMAX_BASE_URL?.trim()
+  const base = env().VITE_IMAGE_BASE_URL?.trim()
   return (base || DEFAULT_BASE_URL).replace(/\/+$/, '')
 }
 
 export function getModel(): string {
-  const m = env().VITE_MINIMAX_IMAGE_MODEL?.trim()
+  const m = env().VITE_IMAGE_MODEL?.trim()
   return m || DEFAULT_MODEL
 }
 
 export function getArea(): '1K' | '2K' | '4K' {
-  const a = env().VITE_MINIMAX_AREA?.trim().toUpperCase()
+  const a = env().VITE_IMAGE_AREA?.trim().toUpperCase()
   return a === '1K' || a === '4K' ? a : DEFAULT_AREA
 }
 
 export function getDefaultN(): number {
-  const n = Number(env().VITE_MINIMAX_N)
+  const n = Number(env().VITE_IMAGE_N)
   if (Number.isFinite(n) && n >= 1 && n <= 10) return Math.floor(n)
   return 3
 }
@@ -104,7 +104,7 @@ export function modelIsLegacy(model: string = getModel()): boolean {
 /* Errors                                                              */
 /* ------------------------------------------------------------------ */
 
-export class MiniMaxApiError extends Error {
+export class ImageApiError extends Error {
   code: string
   status: number
   retryable: boolean
@@ -113,7 +113,7 @@ export class MiniMaxApiError extends Error {
 
   constructor(opts: { message: string; code?: string; status?: number; retryable?: boolean; needsKey?: boolean }) {
     super(opts.message)
-    this.name = 'MiniMaxApiError'
+    this.name = 'ImageApiError'
     this.code = opts.code ?? 'unknown'
     this.status = opts.status ?? 0
     this.retryable = opts.retryable ?? false
@@ -123,7 +123,7 @@ export class MiniMaxApiError extends Error {
 
 /** Human-readable, actionable text for a failed generation. */
 export function describeError(err: unknown): { title: string; detail: string; retryable: boolean; needsKey: boolean } {
-  if (err instanceof MiniMaxApiError) {
+  if (err instanceof ImageApiError) {
     return { title: err.message, detail: errorDetail(err.code), retryable: err.retryable, needsKey: err.needsKey }
   }
   if (err instanceof DOMException && err.name === 'AbortError') {
@@ -131,8 +131,8 @@ export function describeError(err: unknown): { title: string; detail: string; re
   }
   if (err instanceof TypeError) {
     return {
-      title: 'Could not reach MiniMax',
-      detail: 'The browser blocked or failed the network request. Check your connection and that nothing is blocking api.minimax.io.',
+      title: 'Could not reach the image service',
+      detail: 'The browser blocked or failed the network request. Check your connection and that nothing is blocking the image API host.',
       retryable: true,
       needsKey: false,
     }
@@ -148,39 +148,39 @@ export function describeError(err: unknown): { title: string; detail: string; re
 function errorDetail(code: string): string {
   switch (code) {
     case '1000':
-      return 'MiniMax could not generate the image. This is usually transient — try again.'
+      return 'The service could not generate the image. This is usually transient — try again.'
     case '1001':
       return 'The generation timed out. The image may still be produced; try again or lower the resolution tier.'
     case '1002':
       return 'You have hit the rate limit. Wait a moment before trying again.'
     case '1004':
     case '2049':
-      return 'Your MiniMax API key was rejected. Check it in Settings and make sure it is still active.'
+      return 'Your API key was rejected. Check it in Settings and make sure it is still active.'
     case '1008':
-      return 'Your MiniMax account balance is too low for this request. Top up and try again.'
+      return 'Your account balance is too low for this request. Top up and try again.'
     case '1026':
-      return 'The prompt was blocked by MiniMax’s content filter. Try a different subject or style.'
+      return 'The prompt was blocked by the content filter. Try a different subject or style.'
     case '1027':
-      return 'The generated image was blocked by MiniMax’s content filter. Try a different subject or style.'
+      return 'The generated image was blocked by the content filter. Try a different subject or style.'
     case '2013':
-      return 'MiniMax rejected the request parameters. Try a different canvas theme or aspect ratio.'
+      return 'The service rejected the request parameters. Try a different canvas theme or aspect ratio.'
     case '2053':
-      return 'Your MiniMax plan does not include enough credit for this request.'
+      return 'Your plan does not include enough credit for this request.'
     case '2067':
-      return 'Auto-consumption is switched off for your MiniMax account, so the request was blocked.'
+      return 'Auto-consumption is switched off for your account, so the request was blocked.'
     case '2068':
-      return 'Your MiniMax plan tier does not include the requested model.'
+      return 'Your plan tier does not include the requested model.'
     case 'network':
-      return 'The request never reached MiniMax. Check your connection, then try again.'
+      return 'The request never reached the image service. Check your connection, then try again.'
     case 'timeout':
       return 'The request took too long and was aborted. Try again, or lower the resolution tier.'
     default:
-      return 'MiniMax returned an error. Check the details above and try again.'
+      return 'The service returned an error. Check the details above and try again.'
   }
 }
 
-/** Map a MiniMax status code onto a typed error. */
-function errorForCode(code: string, status: number, fallbackMessage?: string): MiniMaxApiError {
+/** Map a service status code onto a typed error. */
+function errorForCode(code: string, status: number, fallbackMessage?: string): ImageApiError {
   const numeric = Number(code)
   const retryable = numeric === 1000 || numeric === 1001 || numeric === 1002
   const needsKey = numeric === 1004 || numeric === 2049
@@ -198,8 +198,8 @@ function errorForCode(code: string, status: number, fallbackMessage?: string): M
     '2067': 'Auto-consumption is disabled',
     '2068': 'Model not available on your plan',
   }
-  return new MiniMaxApiError({
-    message: titles[code] ?? fallbackMessage ?? 'MiniMax request failed',
+  return new ImageApiError({
+    message: titles[code] ?? fallbackMessage ?? 'Image request failed',
     code,
     status,
     retryable,
@@ -231,7 +231,7 @@ export interface GenerateRequest {
 const REQUEST_TIMEOUT_MS = 300_000
 
 /**
- * Send one generation request to MiniMax and normalise the response.
+ * Send one generation request to the image API and normalise the response.
  *
  * A single request with `n: 3` produces three interpretations — DoodleVerse
  * never issues duplicate calls to fake variations.
@@ -239,8 +239,8 @@ const REQUEST_TIMEOUT_MS = 300_000
 export async function generateImages(req: GenerateRequest): Promise<GenerationResult> {
   const key = getApiKey()
   if (!key) {
-    throw new MiniMaxApiError({
-      message: 'No MiniMax API key',
+    throw new ImageApiError({
+      message: 'No API key',
       code: '1004',
       status: 401,
       needsKey: true,
@@ -308,15 +308,15 @@ export async function generateImages(req: GenerateRequest): Promise<GenerationRe
 
     raw = parsed
   } catch (err) {
-    if (err instanceof MiniMaxApiError) throw err
+    if (err instanceof ImageApiError) throw err
     if (err instanceof DOMException && err.name === 'AbortError') {
       if (req.signal?.aborted) {
-        throw new MiniMaxApiError({ message: 'Generation cancelled', code: 'cancelled', retryable: true })
+        throw new ImageApiError({ message: 'Generation cancelled', code: 'cancelled', retryable: true })
       }
-      throw new MiniMaxApiError({ message: 'Request timed out', code: 'timeout', retryable: true })
+      throw new ImageApiError({ message: 'Request timed out', code: 'timeout', retryable: true })
     }
-    throw new MiniMaxApiError({
-      message: 'Could not reach MiniMax',
+    throw new ImageApiError({
+      message: 'Could not reach the image service',
       code: 'network',
       retryable: true,
     })
@@ -418,10 +418,11 @@ function normalise(provider: Provider, raw: unknown, prompt: string): Generation
 /* ------------------------------------------------------------------ */
 
 /**
- * Published list prices (USD per image) from MiniMax's pricing overview.
- * These are list prices — an organisation's own discount is applied on top.
+ * Published list prices (USD per image) from the image service's pricing
+ * overview. These are list prices — an organisation's own discount is applied
+ * on top.
  */
-const H3_EDIT_PRICES: Record<string, Record<'1K' | '2K' | '4K', number>> = {
+const EDIT_PRICES: Record<string, Record<'1K' | '2K' | '4K', number>> = {
   'MiniMax-H3-Image': { '1K': 0.02654, '2K': 0.02658, '4K': 0.03656 },
   'MiniMax-H3-Image-Highspeed': { '1K': 0.04525, '2K': 0.04576, '4K': 0.06837 },
 }
@@ -434,7 +435,7 @@ export function estimateCost(opts: { model?: string; area?: '1K' | '2K' | '4K'; 
   const area = opts.area ?? getArea()
   const n = Math.max(1, opts.n)
   if (modelIsLegacy(model)) return LEGACY_IMAGE_PRICE * n
-  const table = H3_EDIT_PRICES[model] ?? H3_EDIT_PRICES['MiniMax-H3-Image']
+  const table = EDIT_PRICES[model] ?? EDIT_PRICES['MiniMax-H3-Image']
   return table[area] * n
 }
 
@@ -442,9 +443,9 @@ export function estimateCost(opts: { model?: string; area?: '1K' | '2K' | '4K'; 
 export function modelLabel(model = getModel()): string {
   switch (model) {
     case 'MiniMax-H3-Image':
-      return 'MiniMax-H3-Image (standard)'
+      return 'Standard'
     case 'MiniMax-H3-Image-Highspeed':
-      return 'MiniMax-H3-Image-Highspeed'
+      return 'Highspeed'
     default:
       return model
   }

@@ -4,7 +4,7 @@
  * The drawing lives on its own transparent layer; the theme is rendered
  * separately. That separation is what lets us export the artwork with its
  * surface, export a transparent PNG, and — most importantly — send just the
- * subject to MiniMax without the theme getting in the way.
+ * subject to the image API without the theme getting in the way.
  */
 
 import type { CanvasTheme, Stroke } from '../types'
@@ -63,7 +63,7 @@ export interface ReferenceResult {
 }
 
 /**
- * Build the image that is sent to MiniMax.
+ * Build the image that is sent to the image API.
  *
  * 'subject' crops to the inked region and lays it on a clean white ground,
  * which is what image-reference conditioning expects. 'canvas' sends the

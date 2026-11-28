@@ -299,15 +299,15 @@ const inkPixels = () => evaluate(`(() => {
 })()`)
 
 /**
- * Intercept every MiniMax call with a stub and record what was sent.
+ * Intercept every image API call with a stub and record what was sent.
  *
  * This is installed before *any* button that can generate is clicked, so the
  * test can never reach the real API — not even when the machine running it
- * has a VITE_MINIMAX_API_KEY in .env.
+ * has a VITE_IMAGE_API_KEY in .env.
  */
 const installApiStub = () =>
   evaluate(`(() => {
-    localStorage.setItem('doodlevelse.minimax.apiKey', 'test-key-123')
+    localStorage.setItem('doodlevelse.imageApi.apiKey', 'test-key-123')
     window.__reqs = []
     const real = window.fetch.bind(window)
     const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='
@@ -438,11 +438,11 @@ if (roulette.count < 3) problems.push(`Style roulette produced ${roulette.count}
 
 /* ---- transform with no API key must fail gracefully ---- */
 console.log('--- magic transform without key ---')
-// The stub goes in first: if this machine has VITE_MINIMAX_API_KEY in .env the
+// The stub goes in first: if this machine has VITE_IMAGE_API_KEY in .env the
 // app has a key anyway, and the request must not reach the real API.
 await installApiStub()
 await evaluate(`(() => {
-  localStorage.removeItem('doodlevelse.minimax.apiKey')
+  localStorage.removeItem('doodlevelse.imageApi.apiKey')
   return true
 })()`)
 await evaluate(`(() => {
@@ -511,8 +511,8 @@ else {
   }
 }
 
-/* ---- mocked MiniMax API: request shape + no duplicate requests ---- */
-console.log('--- minimax request shape ---')
+/* ---- mocked image API: request shape + no duplicate requests ---- */
+console.log('--- image API request shape ---')
 await goto('/studio')
 await sleep(900)
 await installApiStub()
@@ -640,7 +640,7 @@ if (Number(restoredStrokes) < 1) problems.push('The drawing was not restored aft
 // reach the network.
 await installApiStub()
 await evaluate(`(() => {
-  localStorage.removeItem('doodlevelse.minimax.apiKey')
+  localStorage.removeItem('doodlevelse.imageApi.apiKey')
   return true
 })()`)
 await evaluate(`(() => {

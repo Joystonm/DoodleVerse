@@ -29,7 +29,7 @@ import {
   hasApiKey,
   modelIsLegacy,
   type Provider,
-} from '../lib/minimax'
+} from '../lib/imageApi'
 import { saveArtwork, clearSession, loadSession, saveSession } from '../lib/db'
 import {
   completeChallenge,
@@ -323,8 +323,8 @@ export function StudioProvider({ children }: { children: ReactNode }) {
       }
       if (!hasApiKey()) {
         setGenerationError({
-          title: 'MiniMax API key required',
-          detail: 'Add your key in Settings (or set VITE_MINIMAX_API_KEY) to transform your drawing.',
+          title: 'API key required',
+          detail: 'Add your key in Settings (or set VITE_IMAGE_API_KEY) to transform your drawing.',
           retryable: false,
           needsKey: true,
         })
@@ -627,21 +627,21 @@ export { AI_STYLES }
 function describe(err: unknown): { title: string; detail: string; retryable: boolean } {
   const message = err instanceof Error ? err.message : 'Unknown error'
   if (message.includes('Rate limit')) {
-    return { title: 'Rate limit reached', detail: 'MiniMax is throttling requests. Wait a moment and retry.', retryable: true }
+    return { title: 'Rate limit reached', detail: 'The service is throttling requests. Wait a moment and retry.', retryable: true }
   }
   if (message.includes('balance') || message.includes('credit')) {
-    return { title: 'Insufficient balance', detail: 'Your MiniMax account needs more credit for this generation.', retryable: false }
+    return { title: 'Insufficient balance', detail: 'Your account needs more credit for this generation.', retryable: false }
   }
   if (message.includes('key')) {
-    return { title: 'API key problem', detail: 'Your MiniMax API key is missing or invalid. Check it in Settings.', retryable: false }
+    return { title: 'API key problem', detail: 'Your API key is missing or invalid. Check it in Settings.', retryable: false }
   }
   if (message.includes('content filter') || message.includes('blocked')) {
-    return { title: 'Blocked by content filter', detail: 'MiniMax rejected this prompt or image. Try a different subject or style.', retryable: false }
+    return { title: 'Blocked by content filter', detail: 'The service rejected this prompt or image. Try a different subject or style.', retryable: false }
   }
   if (message.includes('reach')) {
-    return { title: 'Could not reach MiniMax', detail: 'The browser could not complete the request. Check your connection and retry.', retryable: true }
+    return { title: 'Could not reach the image service', detail: 'The browser could not complete the request. Check your connection and retry.', retryable: true }
   }
-  return { title: message, detail: 'MiniMax returned an error. You can retry the generation.', retryable: true }
+  return { title: message, detail: 'The service returned an error. You can retry the generation.', retryable: true }
 }
 
 function toBlob(canvas: HTMLCanvasElement): Promise<Blob> {

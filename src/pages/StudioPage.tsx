@@ -27,9 +27,9 @@ import { CANVAS_THEMES } from '../data/canvasThemes'
 import { getStyle } from '../data/aiStyles'
 import { useStudio, EXPORT_WIDTH, EXPORT_HEIGHT } from '../state/StudioContext'
 import { compositeArtwork, downloadCanvas, renderDrawingCanvas } from '../lib/exporter'
-import { estimateCost, getArea, getModel, hasApiKey } from '../lib/minimax'
+import { estimateCost, getArea, getModel, hasApiKey } from '../lib/imageApi'
 
-/** What part of the drawing MiniMax receives as the image reference. */
+/** What part of the drawing the image API receives as the image reference. */
 const REFERENCE_OPTIONS = [
   {
     value: 'subject',
@@ -371,13 +371,13 @@ export default function StudioPage() {
             </div>
 
             <p className="mt-2 text-[13px] leading-relaxed text-canvas-600">
-              MiniMax receives your actual drawing as an image reference and re-renders it in{' '}
+              The image API receives your actual drawing as an image reference and re-renders it in{' '}
               <span className="font-medium text-canvas-900">{style.name}</span>, preserving the subject.
             </p>
 
             {!hasApiKey() && (
               <div className="mt-3 rounded-lg border border-ember-200 bg-ember-50 px-3 py-2 text-[11px] leading-relaxed text-ember-800">
-                Add your MiniMax API key in Settings before transforming.
+                Add your API key in Settings before transforming.
               </div>
             )}
 

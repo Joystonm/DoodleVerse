@@ -2,7 +2,7 @@
  * The twenty AI transformation styles.
  *
  * Each entry carries a detailed, style-specific instruction block. These are
- * sent to MiniMax verbatim alongside the user's actual drawing, which is
+ * sent to the image API verbatim alongside the user's actual drawing, which is
  * uploaded as an image reference so the model can see the subject rather than
  * guess at it from text.
  */
@@ -225,7 +225,7 @@ export function getStyle(id: AiStyleId): AiStyle {
 }
 
 /**
- * Build the final prompt sent to MiniMax.
+ * Build the final prompt sent to the image API.
  *
  * The prompt is deliberately explicit that an image is attached and that the
  * subject must be preserved — this is what keeps a dragon looking like the

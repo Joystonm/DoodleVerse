@@ -122,7 +122,7 @@ export function Layout({ children }: { children: ReactNode }) {
             <span>Draw it. Transform it. Masterpiece.</span>
           </div>
           <p className="text-xs text-canvas-400">
-            Powered by MiniMax image generation · Everything stays in your browser
+            Everything stays in your browser
           </p>
         </div>
       </footer>

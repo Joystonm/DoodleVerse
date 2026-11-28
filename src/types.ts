@@ -115,7 +115,7 @@ export interface AiStyle {
   gradient: [string, string]
   /** Lucide icon name rendered in the preview card. */
   icon: string
-  /** The style instruction block sent to MiniMax. */
+  /** The style instruction block sent to the image API. */
   prompt: string
 }
 

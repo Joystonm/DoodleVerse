@@ -1,7 +1,7 @@
 # DoodleVerse
 
 A creative AI drawing game that runs **entirely in the browser**. Pick a canvas, draw something, choose an
-AI style, and MiniMax re-renders your actual sketch into a finished piece of artwork.
+AI style, and the AI re-renders your actual sketch into a finished piece of artwork.
 
 There is **no backend**. No Express, no Node server, no Supabase, no Firebase, no external database, no
 server-side processing of any kind. Every drawing, texture, transformation and stored artwork lives in your
@@ -13,7 +13,7 @@ browser.
 
 ```bash
 npm install
-cp .env.example .env      # then paste your MiniMax API key into .env
+cp .env.example .env      # then paste your API key into .env
 npm run dev
 ```
 
@@ -35,33 +35,36 @@ Other scripts:
 All configuration comes from Vite environment variables. Copy `.env.example` to `.env` and fill it in:
 
 ```ini
-VITE_MINIMAX_API_KEY=your_minimax_api_key
-VITE_MINIMAX_BASE_URL=https://api.minimax.io
-VITE_MINIMAX_IMAGE_MODEL=MiniMax-H3-Image
-VITE_MINIMAX_AREA=2K
-VITE_MINIMAX_N=3
+VITE_IMAGE_API_KEY=your_api_key
+VITE_IMAGE_BASE_URL=https://api.minimax.io
+VITE_IMAGE_MODEL=MiniMax-H3-Image
+VITE_IMAGE_AREA=2K
+VITE_IMAGE_N=3
 ```
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
-| `VITE_MINIMAX_API_KEY` | — | Your MiniMax API key. Required for generation. |
-| `VITE_MINIMAX_BASE_URL` | `https://api.minimax.io` | API host. |
-| `VITE_MINIMAX_IMAGE_MODEL` | `MiniMax-H3-Image` | `MiniMax-H3-Image` (image edits) or `MiniMax-image-01` (subject reference). |
-| `VITE_MINIMAX_AREA` | `2K` | Output resolution for the H3 model: `1K`, `2K` or `4K`. |
-| `VITE_MINIMAX_N` | `3` | Default number of variations per request. |
+| `VITE_IMAGE_API_KEY` | — | Your API key. Required for generation. |
+| `VITE_IMAGE_BASE_URL` | `https://api.minimax.io` | API host. |
+| `VITE_IMAGE_MODEL` | `MiniMax-H3-Image` | `MiniMax-H3-Image` (image edits) or `image-01` (subject reference, legacy). |
+| `VITE_IMAGE_AREA` | `2K` | Output resolution for the H3 model: `1K`, `2K` or `4K`. |
+| `VITE_IMAGE_N` | `3` | Default number of variations per request. |
+
+Get a key from the provider console — <https://platform.minimax.io> → **API Keys** — and paste it into
+`VITE_IMAGE_API_KEY`.
 
 ### You can also paste the key at runtime
 
 If you would rather not put the key in `.env`, try to transform a drawing without one: the studio
 raises an **API key required** banner with an **Add API key** button that opens the settings sheet.
-Enter the key there and it is stored in `localStorage` under `doodlevelse.minimax.apiKey`, which
+Enter the key there and it is stored in `localStorage` under `doodlevelse.imageApi.apiKey`, which
 takes priority over the environment variable.
 
 ### A note on the key
 
 Vite environment variables are compiled into the JavaScript bundle. **Anyone with the built site can read the
 key.** That is an unavoidable property of a browser-only app — it is why there is no backend here. Keep the
-key scoped to a MiniMax account with spending limits, and do not deploy a public build with a production key
+key scoped to your account with spending limits, and do not deploy a public build with a production key
 baked in unless you accept that.
 
 `.env` and `.env.*` are git-ignored; only `.env.example` is committed, and it contains no secret.
@@ -70,20 +73,24 @@ baked in unless you accept that.
 
 ## How the AI transformation works
 
-MiniMax's image endpoints were verified to allow browser-origin requests directly
+The image service's endpoints were verified to allow browser-origin requests directly
 (`Access-Control-Allow-Origin: *`, with `Authorization` in the allowed request headers), so **the browser
-calls MiniMax directly**. No proxy, no server.
+calls the image API directly**. No proxy, no server.
 
-Two API paths are supported, chosen by `VITE_MINIMAX_IMAGE_MODEL`:
+Two API paths are supported, chosen by `VITE_IMAGE_MODEL`:
 
 - **`MiniMax-H3-Image` → `POST /v1/images/edits`**
   The drawing is uploaded as a base64 image reference (`images[].image_url`), with the style prompt in
   `prompt`. Responses use `response_format: "b64_json"`, so the image arrives inline — no expiring CDN URL,
   no extra cross-origin fetch.
 
-- **`MiniMax-image-01` → `POST /v1/image_generation`**
+- **`image-01` → `POST /v1/image_generation`** (legacy)
   The drawing is uploaded as a `subject_reference` with `type: "character"`, and the response uses
   `response_format: "base64"`.
+
+Per-image list prices come from the image service's
+[pricing overview](https://platform.minimax.io/docs/pricing/overview); the result page shows an estimated
+cost per request.
 
 Your **actual drawing** is sent as the image reference — not a text description of it. Two reference modes
 are available in the studio:
@@ -144,7 +151,7 @@ into a cyberpunk neon poster.
 ### Magic Transform
 
 A full-screen interstitial with a solid, high-contrast card: the style being applied, the four real steps of
-the request (capturing the drawing → preparing the reference → MiniMax rendering → finishing the artwork), a
+the request (capturing the drawing → preparing the reference → AI rendering → finishing the artwork), a
 running timer and an indeterminate progress hairline. The steps come from the actual work being done, not from
 a timer, and the card shows a live thumbnail of your drawing.
 
@@ -198,7 +205,7 @@ No runtime dependencies beyond the above.
 src/
   components/     Canvas, toolbar, brush panel, style gallery, comparisons, modals
   data/           canvasThemes.ts (10 texture engines), aiStyles.ts (20 styles), challenges.ts
-  lib/            brushes.ts, textures.ts, exporter.ts, minimax.ts, db.ts, challengeEngine.ts
+  lib/            brushes.ts, textures.ts, exporter.ts, imageApi.ts, db.ts, challengeEngine.ts
   pages/          Home, CanvasSelector, Studio, Result, Challenges, Gallery
   state/          StudioContext.tsx — drawing, brush, theme, style, variations
   hooks/          useGallery.ts
@@ -229,12 +236,12 @@ layer, that undo/redo and theme switching preserve the drawing pixel-for-pixel, 
 tools switch, that the challenge timer runs, that Style Roulette picks three styles, that a
 missing API key fails gracefully, that saving writes to IndexedDB and reopens in the gallery, and
 that a Magic Transform sends **exactly one** request carrying the drawing as a base64 PNG
-reference. The MiniMax call is intercepted with a stub, so the test never spends money.
+reference. The image API call is intercepted with a stub, so the test never spends money.
 
 Set `DV_TRACE=1` to log every evaluated expression, and `BASE_URL` to point it at a different
 origin.
 
-`.smoke/result-check.mjs` is a focused companion for the `/result` page. It stubs MiniMax so that
+`.smoke/result-check.mjs` is a focused companion for the `/result` page. It stubs the image API so that
 the *first* generation answers with solid red images and every later call with solid blue ones,
 which makes "is the comparison still showing the old picture?" a question with an unambiguous
 answer. It then draws, generates, and asserts that:
@@ -264,7 +271,7 @@ node .smoke/persist-check.mjs
 ```
 
 `.smoke/header-check.mjs` covers the top bar: that it carries the navigation it is supposed to
-carry and nothing else, that the settings sheet — the only place the MiniMax key can be typed —
+carry and nothing else, that the settings sheet — the only place the API key can be typed —
 still opens through the `dv:settings` event the "Add API key" button dispatches, and that the pages
 the home page links to still render.
 
@@ -288,7 +295,7 @@ than the viewport, which is how the studio's mobile layout was traced to the one
 was setting the column width. `pixel.mjs` decodes a captured PNG and prints the colour of given
 points, which is how the transform overlay's scrim was measured instead of eyeballed.
 
-The smoke test intercepts every MiniMax call with a stub, so it never spends money — including
+The smoke test intercepts every image API call with a stub, so it never spends money — including
 when the machine it runs on has a key in `.env`.
 
 ---
@@ -319,7 +326,7 @@ entire activity                 # your activity overview
 Checkpoints are pushed to `origin` on `git push`, which is what makes them appear on
 [entire.com/gh/Joystonm/DoodleVerse](https://entire.com/gh/Joystonm/DoodleVerse). **This repo is
 public, and checkpoints contain agent transcripts.** Secret redaction is best effort, not
-bulletproof — a session that reads `.env` could put the MiniMax key into a transcript. To keep
+bulletproof — a session that reads `.env` could put the API key into a transcript. To keep
 sessions on this machine only:
 
 ```bash
@@ -345,4 +352,5 @@ crashing.
 
 ## Licence
 
-Personal project. MiniMax is a trademark of its respective owner.
+Personal project. The image service and the model names used with it are trademarks of their respective
+owners.

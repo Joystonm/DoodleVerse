@@ -7,7 +7,7 @@
 //   2. Regenerating with a different style must show the NEW image, not the
 //      one left over from the first generation.
 //
-// The MiniMax API is stubbed: the first request answers with solid red
+// The image API is stubbed: the first request answers with solid red
 // images, every later request with solid blue. Because each response is a
 // distinct 1x1 PNG, the test can tell which generation the comparison view is
 // actually showing by reading the <img> src.
@@ -196,13 +196,13 @@ async function goto(path) {
 /* ---------- helpers used inside the page ---------- */
 
 /**
- * The MiniMax stub. The first call answers with red images, every later call
- * with blue ones, so "the comparison is still showing the old image" is a
- * question with an unambiguous answer.
+ * The image API stub. The first call answers with red images, every later
+ * call with blue ones, so "the comparison is still showing the old image" is
+ * a question with an unambiguous answer.
  */
 const installApiStub = () =>
   evaluate(`(() => {
-    localStorage.setItem('doodlevelse.minimax.apiKey', 'test-key-123')
+    localStorage.setItem('doodlevelse.imageApi.apiKey', 'test-key-123')
     const RED = ${JSON.stringify(RED)}
     const BLUE = ${JSON.stringify(BLUE)}
     window.__calls = 0

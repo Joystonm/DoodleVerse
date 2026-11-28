@@ -18,7 +18,7 @@ import { TransformOverlay } from '../components/TransformOverlay'
 import { Badge, Button, Card, SectionLabel } from '../components/ui'
 import { useStudio, EXPORT_WIDTH, EXPORT_HEIGHT } from '../state/StudioContext'
 import { compositeArtwork, downloadCanvas, renderDrawingCanvas } from '../lib/exporter'
-import { base64ToBlob, downloadBlob, downloadUrl, estimateCost, getArea, getModel } from '../lib/minimax'
+import { base64ToBlob, downloadBlob, downloadUrl, estimateCost, getArea, getModel } from '../lib/imageApi'
 import { AI_STYLES, getStyle } from '../data/aiStyles'
 import type { AiStyleId } from '../types'
 

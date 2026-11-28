@@ -61,7 +61,7 @@ export default function HomePage() {
               <motion.div variants={fadeUp} initial="hidden" animate="show" custom={0}>
                 <Badge tone="ember">
                   <Sparkles size={11} />
-                  Powered by MiniMax image generation
+                  AI image generation
                 </Badge>
               </motion.div>
 
@@ -87,7 +87,7 @@ export default function HomePage() {
                 className="mt-6 max-w-xl text-[15px] leading-relaxed text-canvas-600 sm:text-base"
               >
                 Ten completely different canvases — aged parchment, blueprint, chalkboard, pixel grid and more.
-                Sketch anything, choose an art style, and MiniMax turns your rough drawing into a finished
+                Sketch anything, choose an art style, and AI turns your rough drawing into a finished
                 piece. No accounts, no uploads, no server. It all happens in your browser.
               </motion.p>
 

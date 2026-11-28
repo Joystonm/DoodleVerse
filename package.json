@@ -3,7 +3,7 @@
   "private": true,
   "version": "1.0.0",
   "type": "module",
-  "description": "DoodleVerse — a creative AI drawing game. Draw on 10 distinct canvas environments, transform your sketch with MiniMax.",
+  "description": "DoodleVerse — a creative AI drawing game. Draw on 10 distinct canvas environments, transform your sketch with AI.",
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
