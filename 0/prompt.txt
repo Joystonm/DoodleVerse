@@ -1,0 +1,7 @@
+<task-notification>
+<task-id>bkxzv9rzg</task-id>
+<tool-use-id>call-30181f16-8860-4626-bb44-aab5fdcf62a2</tool-use-id>
+<output-file>C:\Users\User\AppData\Local\Temp\claude\F--DoodleVerse\773b699a-9baa-4195-824f-2a41879bb9d3\tasks\bkxzv9rzg.output</output-file>
+<status>completed</status>
+<summary>Background command "Run the headless smoke test" completed (exit code 0)</summary>
+</task-notification>
