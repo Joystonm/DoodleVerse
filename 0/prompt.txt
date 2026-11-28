@@ -1,0 +1,1 @@
+dont use bash at all and push to github
